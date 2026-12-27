@@ -1,0 +1,386 @@
+# Guion de la guía de la demo 02 del curso de Databricks Bundles (motor 05-motores/052-demos-html).
+#   python -B 05-motores/052-demos-html/scripts/generar.py 04-producto/041-cursos/en-desarrollo/databricks-bundles/demo-02-multiple-environments/demo-02.yaml
+# Réplica de "Demo: Deploying a DAB to Multiple Environments" (Academy, lección 07) en Free Edition, desde la UI.
+# Autónoma: no necesita la demo 01. Todo lo que usa está en esta carpeta o lo crea 00_setup.
+# Borrador: sin capturas. Los botones marcados "to verify" se fijan en la pasada de capturas.
+titulo: Deploy a bundle to multiple environments
+kicker: Databricks Bundles · Demo 02
+subtitulo: 'You will take a bundle that only works in development and deploy the <b>same job</b> to
+  <b>development, stage and production</b>. The code does not change: <b>variables</b>, <b>include</b> and
+  <b>targets</b> decide which catalog it uses, its name and its schedule. Everything you need is in the demo
+  folder; you do not need to have done demo 01.'
+capturas: pictures
+clave: dabsdemo02
+idioma: en
+borrador: true
+salida: demo-02.html
+meta:
+- <b>9 blocks</b> · 8 + 1 optional
+- About 60 minutes (75 with the CLI)
+- Every snippet copies with one click
+cierre: 'One bundle, three environments. You moved the job to its own file, replaced the values written by hand
+  with variables, and let each target set only what is different. That is the whole idea: <b>write the project
+  once, configure it per environment</b>. In a real project nobody clicks <b>Deploy</b> in production: a CI/CD
+  pipeline runs the same steps, as a service principal, after an approval.'
+contenido:
+# ================================================================ 0
+- bloque:
+    num: '0'
+    titulo: Set up the environment
+    minutos: 8
+    concepto: 'Bundles in the workspace only work inside a <b>Git folder</b>, a Workspace folder connected to Git.
+      That is the only thing you need from outside. A setup notebook then checks the folder and creates the rest:
+      one catalog per environment and the health data.'
+- paso:
+    texto: In the left sidebar click <b>Workspace</b>, open <b>Home</b> and click <b>Create</b> (top right)
+      → <b>Git folder</b>.
+    cap: demo02-01-git-folder-crear.png
+    ver: The <b>Create Git folder</b> dialog.
+    aviso: If you already have the course Git folder, do not clone it again. Open it, click the branch name at the
+      top, click <b>Pull</b> and go to step 3.
+- paso:
+    texto: Paste the repository URL in <b>Git repository URL</b> and click <b>Create Git folder</b>.
+    url: https://github.com/<course-repository>
+    cap: demo02-02-git-folder-url.png
+    ver: A new folder in your Home, with a branch icon.
+- paso:
+    texto: Open the folder <b>demo-02-multiple-environments</b>.
+    cap: demo02-03-arbol.png
+    ver: 'Three notebooks (<code>00_setup</code>, <code>98_apply_solution</code> and <code>99_cleanup</code>), this
+      guide, and two folders: <code>demo02_bundle</code>, where you work, and <code>solution</code>.'
+- paso:
+    texto: Open <b>00_setup</b>. Check that the compute selector at the top right says <b>Serverless</b> and click
+      <b>Run all</b>.
+    cap: demo02-04-setup-run-all.png
+- paso:
+    texto: Wait for the last cell (about 2 minutes) and read its output.
+    cap: demo02-05-setup-ready.png
+    ver: '<code>READY: go back to the guide, block 1.</code>'
+    aviso: If you see <b>CHECK THIS BEFORE YOU GO ON</b>, do what each line says. The most common one is a SQL
+      warehouse with another name. Write that name down for block 3.
+- ayuda: If a cell fails, check that the notebook is on <b>Serverless</b> and click <b>Run all</b> again; it can be
+    run twice. If you cannot create catalogs, you are probably in a company workspace. Use your own Databricks Free
+    Edition account. If it still fails, ask for help and read on.
+# ================================================================ 1
+- bloque:
+    num: '1'
+    titulo: The goal, and the starting point
+    minutos: 6
+    concepto: 'Each environment has its own data. The job has to read and write in the right one, without changing
+      a line of the notebooks.'
+- tabla:
+    filas:
+    - ['', development, stage, production]
+    - [Catalog, dabs_dev, dabs_stage, dabs_prod]
+    - [Raw data, '7,500 rows, masked', '35,000 rows, masked', '75,000 rows, with (fake) personal data']
+    - [Schedule, '—', '—', Every Monday at 06:00]
+- paso:
+    texto: In <b>00_setup</b>, look at the table under <b>The same data, three environments</b>.
+    cap: demo02-06-tres-entornos.png
+    ver: 7,500, 35,000 and 75,000 rows. <code>example_pii</code> says <code>masked</code> in dev and stage, and
+      has a value like <code>ID-0000123456</code> in prod.
+    info: Developers work with little data and no personal data. This is why the job must never read from the wrong
+      catalog.
+- paso:
+    texto: In the Workspace, open <b>demo02_bundle</b> → <b>databricks.yml</b>.
+    cap: demo02-07-databricks-yml-inicial.png
+    ver: 'A complete bundle with one job, <code>demo02_health</code>, and one target, <code>development</code>. The
+      catalog <code>dabs_dev</code> is written by hand <b>twice</b>.'
+- paso:
+    texto: Open <b>src</b> → <b>create_bronze_table</b> and read the first code cell.
+    cap: demo02-08-notebook-parametros.png
+    ver: Three widgets. The notebook receives <code>catalog_name</code>, <code>raw_data_path</code> and
+      <code>display_target</code>, and never mentions an environment.
+- ayuda: If the table does not show three rows, run <b>00_setup</b> again. This block is only for reading; you can
+    go on.
+# ================================================================ 2
+- bloque:
+    num: '2'
+    titulo: Move the job to its own file
+    minutos: 8
+    concepto: 'A project grows, and one huge <code>databricks.yml</code> is hard to read. The usual layout is one
+      file per job in <code>resources/</code>. The <code>include</code> mapping tells the bundle to read them.'
+- paso:
+    texto: In the Workspace tree, click the <b>⋮</b> menu of <b>demo02_bundle</b> → <b>Create</b> → <b>Folder</b>.
+      Name it <b>resources</b>.
+    cap: demo02-09-carpeta-resources.png
+    ver: <code>resources</code> next to <code>src</code>.
+- paso:
+    texto: Click the <b>⋮</b> menu of <b>resources</b> → <b>Create</b> → <b>File</b>. Name it
+      <b>demo02_health.job.yml</b>.
+    cap: demo02-10-fichero-job.png
+    info: The <code>.job.yml</code> ending is a convention. It tells people, and the editor, that the file defines a job.
+- paso:
+    texto: Paste the job into the new file.
+    codigo:
+    - |
+      resources:
+        jobs:
+          demo02_health:
+            name: demo02_health
+            tasks:
+              - task_key: create_bronze_table
+                notebook_task:
+                  notebook_path: ../src/create_bronze_table.ipynb
+              - task_key: create_silver_table
+                depends_on:
+                  - task_key: create_bronze_table
+                notebook_task:
+                  notebook_path: ../src/create_silver_table.ipynb
+            parameters:
+              - name: catalog_name
+                default: dabs_dev
+              - name: raw_data_path
+                default: /Volumes/dabs_dev/demo02/health
+              - name: display_target
+                default: development
+    - YAML
+    celda: false
+    cap: demo02-11-job-yml.png
+    aviso: 'The paths now start with <b>../</b>, not <b>./</b>. They are relative to the file they are written in, and
+      this one is a folder deeper.'
+- paso:
+    texto: 'Go back to <b>databricks.yml</b>. Delete the whole <code>resources:</code> block and write
+      <code>include:</code> in its place. The complete file is now:'
+    codigo:
+    - |
+      bundle:
+        name: demo02_bundle
+
+      include:
+        - resources/*.yml
+
+      targets:
+        development:
+          mode: development
+          default: true
+    - YAML
+    celda: false
+    cap: demo02-12-include.png
+    ver: A short file. The job is the same as before; only its place has changed.
+    aviso: If the job stays in both files, the deploy fails because the same key is defined twice.
+- ayuda: Check that the folder is called <code>resources</code> and is inside <code>demo02_bundle</code>. If you are
+    stuck, run <b>98_apply_solution</b>. It writes the finished files, and you can read blocks 3 and 4 and go on
+    from block 5.
+# ================================================================ 3
+- bloque:
+    num: '3'
+    titulo: Replace fixed values with variables
+    minutos: 12
+    concepto: 'You will use three things: a <b>custom variable</b> (<code>${var.catalog}</code>), a <b>substitution</b>
+      the bundle already knows (<code>${bundle.target}</code>) and a <b>lookup</b>, which finds an ID from a name.'
+- paso:
+    texto: In <b>databricks.yml</b>, add this between <code>include:</code> and <code>targets:</code>, at the left
+      margin.
+    codigo:
+    - |
+      variables:
+        catalog:
+          description: Catalog the job reads from and writes to
+          default: dabs_dev
+        raw_data_path:
+          description: Folder with the raw CSV files
+          default: /Volumes/${var.catalog}/demo02/health
+        warehouse_id:
+          description: ID of the SQL warehouse, found by its name
+          lookup:
+            warehouse: Serverless Starter Warehouse
+    - YAML
+    celda: false
+    cap: demo02-13-variables.png
+    info: '<code>raw_data_path</code> is built with <code>catalog</code>. Change the catalog and the path follows it.'
+    aviso: If the setup showed another warehouse name, write that one. The lookup needs exactly one warehouse with
+      that name.
+- paso:
+    texto: 'Open <b>resources/demo02_health.job.yml</b> and replace everything with this version:'
+    codigo: {desde: solution/resources/demo02_health.job.yml.txt}
+    lenguaje: YAML
+    celda: false
+    cap: demo02-14-job-con-variables.png
+    ver: 'No environment is written by hand any more. The three parameters and the job name use
+      <code>${...}</code>, and there is a third task, <code>check_tables</code>.'
+- texto: 'Two kinds of brackets, two moments: `${var.catalog}` is replaced **when you deploy**;
+    `{{job.parameters.catalog_name}}` is replaced by the job **at each run**.'
+- paso:
+    texto: Open <b>src</b> → <b>check_tables.sql</b> and read it.
+    cap: demo02-15-check-sql.png
+    ver: A query that returns one row with the catalog, the number of rows and how many are masked. It runs on the
+      SQL warehouse the lookup finds.
+    info: In the Academy course the lookup finds a small cluster, used only in development. Free Edition has no
+      classic clusters, so here it finds the SQL warehouse. The idea is the same.
+- ayuda: Indentation is the usual culprit, two spaces per level and never tabs. If you are stuck, run
+    <b>98_apply_solution</b> and go on from block 5.
+# ================================================================ 4
+- bloque:
+    num: '4'
+    titulo: Add the stage and production targets
+    minutos: 8
+    concepto: 'A target only says <b>what is different</b> from the rest. Stage changes the catalog. Production changes
+      the catalog and also adds something to the job: a schedule.'
+- paso:
+    texto: 'Add the two new targets at the end of <b>databricks.yml</b>. The whole file should look like this:'
+    codigo: {desde: solution/databricks.yml.txt}
+    lenguaje: YAML
+    celda: false
+    cap: demo02-16-targets.png
+    ver: Three targets. <code>development</code> has no <code>variables</code>, so it uses the default,
+      <code>dabs_dev</code>.
+    aviso: If your warehouse has another name, keep yours in <code>lookup</code> when you paste.
+- lista:
+    items:
+    - '**mode: production** removes the `[dev your_user]` prefix and asks for a `root_path`,
+      so there is only one copy of the deployment.'
+    - '**root_path** is a folder of your own here because you work alone. In a team it belongs to a service
+      principal, always the same one.'
+    - '**resources** inside a target is merged with the job in `resources/`. You write only the
+      schedule; the tasks stay as they are.'
+- ayuda: '<code>stage</code> and <code>production</code> must line up with <code>development</code>. If you are
+    stuck, run <b>98_apply_solution</b>.'
+# ================================================================ 5
+- bloque:
+    num: '5'
+    titulo: Deploy and run in development
+    minutos: 8
+    concepto: Development always goes first. It is your own copy, with little data and nothing scheduled.
+- paso:
+    texto: With <b>databricks.yml</b> open, click the <b>Deployments</b> icon (the rocket) in the left panel of the
+      editor.
+    cap: demo02-17-panel-deployments.png
+    ver: The <b>Deployments</b> panel. The <b>Target</b> list now has <code>development</code>, <code>stage</code> and
+      <code>production</code>.
+- paso:
+    texto: Choose <b>development</b> and click <b>Deploy</b>. Read the validation in the dialog and click <b>Deploy</b>
+      again.
+    cap: demo02-18-deploy-dev.png
+    ver: The deployment completes and the job appears under <b>Bundle resources</b>.
+- paso:
+    texto: Click <b>▶</b> next to the job, open the run and wait for the three tasks (about 3 minutes).
+    cap: demo02-19-run-dev.png
+    ver: The job is called <code>[dev your_user] demo02_health_development</code>, and the three tasks are green.
+- paso:
+    texto: Click the task <b>check_tables</b> and read its result.
+    cap: demo02-20-check-dev.png
+    ver: '<code>dabs_dev</code>, <b>7,500</b> rows and <b>7,500</b> masked.'
+- ayuda: '<b>notebook not found</b>: check the <code>../src/…ipynb</code> paths. <b>warehouse does not exist</b>:
+    check the name in <code>lookup</code>. <b>Schema not found</b>: run <b>00_setup</b> again. If it still fails,
+    run <b>98_apply_solution</b> and deploy again.'
+# ================================================================ 6
+- bloque:
+    num: '6'
+    titulo: Promote to stage and production
+    minutos: 12
+    concepto: Same files, same steps. You only change the target.
+- paso:
+    texto: In the <b>Deployments</b> panel choose <b>stage</b>, click <b>Deploy</b>, confirm, and click <b>▶</b>.
+    cap: demo02-21-deploy-stage.png
+    ver: A new job, <code>demo02_health_stage</code>, with no prefix. The one in development is still there.
+- paso:
+    texto: When the run ends, open <b>check_tables</b>.
+    cap: demo02-22-check-stage.png
+    ver: '<code>dabs_stage</code>, <b>35,000</b> rows and <b>35,000</b> masked.'
+- paso:
+    texto: Now choose <b>production</b>, click <b>Deploy</b>, confirm, and click <b>▶</b>.
+    cap: demo02-23-deploy-prod.png
+    ver: A third job, <code>demo02_health_production</code>.
+- paso:
+    texto: When the run ends, open <b>check_tables</b>.
+    cap: demo02-24-check-prod.png
+    ver: '<code>dabs_prod</code>, <b>75,000</b> rows and <b>0</b> masked: production is the only one with personal
+      data.'
+- paso:
+    texto: Go to <b>Jobs & Pipelines</b> and open <b>demo02_health_production</b>. Look at <b>Schedules & Triggers</b>
+      and <b>Job parameters</b>.
+    cap: demo02-25-job-prod.png
+    ver: Every Monday at 06:00, <code>catalog_name = dabs_prod</code> and <code>display_target = production</code>.
+      The other two jobs have no schedule.
+- paso:
+    texto: In <b>Workspace</b> → <b>Home</b>, open <b>.bundle</b> → <b>demo02_bundle</b> → <b>production</b> →
+      <b>files</b>.
+    cap: demo02-26-carpeta-files.png
+    ver: A copy of your bundle. Production runs this copy, so editing your notebook does not change it until you
+      deploy again.
+    info: In development the job points straight at the files in your Git folder. That is quick to test, and it is why
+      only production and stage have a copy.
+- ayuda: If only production fails, compare its block with the one in block 4. If you run out of time, skip stage;
+    production works the same way.
+# ================================================================ 7
+- bloque:
+    num: '7'
+    titulo: Clean up
+    minutos: 5
+    concepto: 'Each target is a separate deployment, so you destroy each one. Do not skip production: its job is
+      <b>scheduled</b> and would run every Monday.'
+- paso:
+    texto: In the <b>Deployments</b> panel choose <b>production</b>, open the <b>⋮</b> menu and click <b>Destroy</b>.
+      Confirm. (Exact button to verify in the capture pass.)
+    cap: demo02-27-destroy.png
+    ver: <code>demo02_health_production</code> is no longer in <b>Jobs & Pipelines</b>.
+- paso:
+    texto: Do the same with <b>stage</b> and with <b>development</b>.
+    ver: No <code>demo02_health</code> jobs left.
+- paso:
+    texto: Open <b>99_cleanup</b> and click <b>Run all</b>.
+    cap: demo02-28-cleanup.png
+    ver: '<code>dropped dabs_dev.demo02</code>, and the same for stage and prod. If a job is left, the notebook stops
+      and tells you which one.'
+- ayuda: If you cannot find <b>Destroy</b>, delete the three <code>demo02_health</code> jobs from <b>Jobs &
+    Pipelines</b> and then run <b>99_cleanup</b>.
+# ================================================================ 8
+- bloque:
+    num: '8'
+    titulo: 'Optional: the same from a terminal'
+    minutos: 15
+    concepto: 'The CLI lets you see every value <b>before</b> you deploy, and change one for a single deploy. You need
+      the data from block 0, so if you have already run <b>99_cleanup</b>, run <b>00_setup</b> again.'
+- paso:
+    texto: 'Install the Databricks CLI, version 0.218 or later (on Windows; for macOS and Linux see the <a
+      href="https://docs.databricks.com/dev-tools/cli/install.html">CLI docs</a>). Then open a <b>new</b> terminal
+      and log in.'
+    codigo:
+    - |
+      winget install Databricks.DatabricksCLI
+      databricks auth login --host https://<your-workspace-url>
+    - PowerShell
+    celda: false
+    ver: The browser asks you to sign in, and the terminal says the profile was saved. No token to copy.
+- paso:
+    texto: Clone the repository and copy the finished files into the bundle.
+    codigo:
+    - |
+      git clone https://github.com/<course-repository> bundles-course
+      cd bundles-course/demo-02-multiple-environments
+      mkdir demo02_bundle/resources
+      cp solution/databricks.yml.txt demo02_bundle/databricks.yml
+      cp solution/resources/demo02_health.job.yml.txt demo02_bundle/resources/demo02_health.job.yml
+      cd demo02_bundle
+    - PowerShell
+    celda: false
+- paso:
+    texto: See the final values of each target, without deploying anything.
+    codigo:
+    - |
+      databricks bundle validate -t development
+      databricks bundle validate -t production --output json
+    - PowerShell
+    celda: false
+    ver: 'In the JSON, under <code>variables</code>, <code>catalog</code> has the value <code>dabs_prod</code> and
+      <code>warehouse_id</code> is an ID, not a name.'
+- paso:
+    texto: Deploy to development, but with the stage data, only this time.
+    codigo:
+    - |
+      databricks bundle deploy -t development --var="catalog=dabs_stage"
+      databricks bundle run -t development demo02_health
+    - PowerShell
+    celda: false
+    ver: '<code>check_tables</code> says <code>dabs_stage</code> and 35,000 rows. <code>--var</code> wins over the
+      target and over the default.'
+    info: Deploy again without <code>--var</code> and the job goes back to <code>dabs_dev</code>.
+- paso:
+    texto: Destroy it.
+    codigo:
+    - databricks bundle destroy -t development
+    - PowerShell
+    celda: false
+- ayuda: If <code>databricks</code> is not found, close the terminal and open a new one. This block is optional;
+    skipping it is fine.

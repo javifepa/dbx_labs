@@ -1,0 +1,43 @@
+bundle:
+  name: demo02_bundle
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Catalog the job reads from and writes to
+    default: dabs_dev
+  raw_data_path:
+    description: Folder with the raw CSV files
+    default: /Volumes/${var.catalog}/demo02/health
+  warehouse_id:
+    description: ID of the SQL warehouse, found by its name
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
+targets:
+  development:
+    mode: development
+    default: true
+
+  stage:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: dabs_stage
+
+  production:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: dabs_prod
+    resources:
+      jobs:
+        demo02_health:
+          schedule:
+            quartz_cron_expression: 0 0 6 ? * MON
+            timezone_id: Europe/Madrid
+            pause_status: UNPAUSED

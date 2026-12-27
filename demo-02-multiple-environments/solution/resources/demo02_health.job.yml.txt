@@ -1,0 +1,29 @@
+resources:
+  jobs:
+    demo02_health:
+      name: demo02_health_${bundle.target}
+      tasks:
+        - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ../src/create_bronze_table.ipynb
+        - task_key: create_silver_table
+          depends_on:
+            - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ../src/create_silver_table.ipynb
+        - task_key: check_tables
+          depends_on:
+            - task_key: create_silver_table
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/check_tables.sql
+            parameters:
+              catalog_name: "{{job.parameters.catalog_name}}"
+      parameters:
+        - name: catalog_name
+          default: ${var.catalog}
+        - name: raw_data_path
+          default: ${var.raw_data_path}
+        - name: display_target
+          default: ${bundle.target}

@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Databricks Bundles · Demo 02 · Deploy a bundle to multiple environments</title>
+<style>
+:root{--ink:#16202e;--muted:#5b6472;--line:#e2e7ed;--bg:#fff;--soft:#f6f8fa;
+ --acc:#1f4e79;--acc-soft:#eaf1f8;--ok:#0f7b52;--ok-bg:#e9f6ef;--warn:#9a5b00;
+ --warn-bg:#fdf4e6;--help:#6b4ea8;--help-bg:#f2eefb;--radius:10px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:16px/1.65 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+code{font-family:Consolas,"SF Mono",Menlo,monospace;font-size:.88em;
+ background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+a{color:var(--acc)}
+#top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);
+ backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+#bar{height:3px;background:var(--acc);width:0;transition:width .25s}
+#topin{max-width:880px;margin:0 auto;padding:10px 24px;display:flex;
+ justify-content:space-between;align-items:center;gap:16px;font-size:13px}
+#topin b{color:var(--acc)}
+#reset{border:1px solid var(--line);background:#fff;color:var(--muted);
+ border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
+#reset:hover{border-color:var(--acc);color:var(--acc)}
+.wrap{max-width:880px;margin:0 auto;padding:0 24px 80px}
+header.hero{padding:48px 0 8px;border-bottom:1px solid var(--line);margin-bottom:32px}
+.kicker{color:var(--acc);font-weight:600;font-size:13px;letter-spacing:.09em;
+ text-transform:uppercase;margin:0 0 6px}
+h1{font-size:34px;line-height:1.2;margin:0 0 12px;font-weight:650;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 22px;max-width:62ch}
+.meta{display:flex;gap:22px;flex-wrap:wrap;color:var(--muted);font-size:13.5px;
+ padding-bottom:26px}
+.meta b{color:var(--ink)}
+nav.idx{background:var(--soft);border:1px solid var(--line);border-radius:var(--radius);
+ padding:8px;margin-bottom:44px;display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px}
+nav.idx a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;
+ color:var(--ink);text-decoration:none;font-size:14.5px}
+nav.idx a:hover{background:#fff}
+nav.idx span{width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;
+ display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.bloque{margin-bottom:56px;scroll-margin-top:70px}
+.bloque h2{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:640;
+ margin:0 0 16px;padding-bottom:14px;border-bottom:2px solid var(--line)}
+.bloque h2 .num{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;
+ display:grid;place-items:center;font-size:15px;flex:none}
+.bloque h2 .min{margin-left:auto;font-size:12.5px;font-weight:500;color:var(--muted);
+ background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:3px 11px}
+p.intro{color:var(--muted);margin:0 0 20px}
+ol.pasos{list-style:none;counter-reset:p;margin:0;padding:0}
+.paso{counter-increment:p;position:relative;padding:0 0 26px 44px;margin-bottom:4px}
+.paso::before{content:counter(p);position:absolute;left:0;top:1px;width:27px;height:27px;
+ border-radius:50%;border:1.5px solid var(--line);color:var(--muted);background:#fff;
+ display:grid;place-items:center;font-size:13px;font-weight:600}
+.paso:not(:last-child)::after{content:"";position:absolute;left:13px;top:32px;bottom:0;
+ width:1.5px;background:var(--line)}
+.paso.done::before{background:var(--ok);border-color:var(--ok);color:#fff;content:"\2713"}
+.acc{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin-bottom:12px}
+.acc input{margin-top:5px;width:16px;height:16px;accent-color:var(--ok);flex:none;cursor:pointer}
+.paso.done .acc>span{color:var(--muted)}
+h3.sec{font-size:18px;font-weight:620;margin:34px 0 12px;scroll-margin-top:70px}
+h3.sec label{display:flex;gap:10px;align-items:baseline;cursor:pointer}
+h3.sec input{width:15px;height:15px;accent-color:var(--ok);cursor:pointer;flex:none}
+h3.sec.done>label>span{color:var(--muted);text-decoration:line-through;
+ text-decoration-color:var(--line)}
+h4{font-size:15.5px;font-weight:620;color:var(--acc);margin:22px 0 8px}
+h5{font-size:14.5px;font-weight:620;color:var(--ink);margin:18px 0 6px}
+p{margin:0 0 14px} ul,ol{margin:0 0 14px;padding-left:22px} li{margin-bottom:5px}
+figure{margin:12px 0 0}
+.ph{margin:12px 0 0;padding:14px 16px;border:2px dashed var(--line);border-radius:8px;color:var(--muted);font-size:13.5px}
+.ph code{font-weight:600}
+figure img{width:100%;border:1px solid var(--line);border-radius:8px;display:block;cursor:zoom-in}
+.cal{border-left:3px solid;border-radius:0 8px 8px 0;padding:11px 15px;margin:12px 0 0;
+ font-size:14.5px}
+.cal b.etq{display:block;font-size:12px;letter-spacing:.05em;text-transform:uppercase;
+ margin-bottom:3px}
+.ok{border-color:var(--ok);background:var(--ok-bg)} .ok b.etq{color:var(--ok)}
+.warn{border-color:var(--warn);background:var(--warn-bg)} .warn b.etq{color:var(--warn)}
+.info{border-color:var(--acc);background:var(--acc-soft);margin-bottom:22px} .info b.etq{color:var(--acc)}
+.info2{border-color:var(--acc);background:var(--acc-soft)} .info2 b.etq{color:var(--acc)}
+.help{border-color:var(--help);background:var(--help-bg);margin-top:22px} .help b.etq{color:var(--help)}
+.chk{border-color:var(--acc);background:var(--acc-soft);margin-top:22px} .chk b.etq{color:var(--acc)}
+.cierre{border-color:var(--ok);background:var(--ok-bg);margin-top:22px;padding:15px}
+.accion{border-color:var(--acc);background:var(--acc-soft);margin:14px 0}
+.tabla{overflow-x:auto;margin:0 0 18px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:620}
+tbody tr:nth-child(even){background:#fbfcfd}
+.urlbox{display:flex;gap:8px;align-items:center;background:#0f172a;border-radius:8px;
+ padding:9px 9px 9px 14px;margin:2px 0 0;overflow:hidden}
+.urlbox code{background:none;border:0;color:#cbd5e1;font-size:12.5px;
+ white-space:nowrap;overflow-x:auto;flex:1;padding:0}
+.codebox{background:#0f172a;border-radius:8px;overflow:hidden;margin:12px 0}
+.codebar{display:flex;justify-content:space-between;align-items:center;
+ padding:7px 9px 7px 14px;border-bottom:1px solid #1e293b}
+.codebar span{color:#7c8ba1;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase}
+.codebox pre{margin:0;padding:13px 16px;overflow-x:auto}
+.codebox code{background:none;border:0;padding:0;color:#e2e8f0;font-size:13px;line-height:1.6}
+.copy{border:0;background:#1e293b;color:#cbd5e1;border-radius:6px;padding:6px 13px;
+ font-size:12.5px;cursor:pointer;flex:none}
+.copy:hover{background:#334155;color:#fff}
+.copy.ko{background:var(--ok);color:#fff}
+.fin{border:1.5px dashed var(--line);border-radius:var(--radius);padding:26px;
+ text-align:center;color:var(--muted);font-size:14.5px}
+.fin b{display:block;color:var(--ink);font-size:16px;margin-bottom:5px}
+.json{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:14px 16px;margin:12px 0;
+ font:12.5px/1.6 Consolas,"SF Mono",Menlo,monospace;overflow-x:auto;white-space:pre}
+.json .k{color:#93c5fd} .json .s{color:#86efac} .json .n{color:#fcd34d} .json .c{color:#7c8ba1}
+.tag{display:inline-block;margin-left:10px;padding:0 8px;border-radius:10px;
+ font:600 11px/18px "Segoe UI",system-ui,sans-serif;vertical-align:1px}
+.tag.st{background:#1d4ed8;color:#fff} .tag.ar{background:#7e22ce;color:#fff}
+.tag.es{background:#475569;color:#fff} .tag.b64{background:#b45309;color:#fff}
+.tag.ok{background:var(--ok);color:#fff}
+.flujo{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0 18px}
+.flujo .caja{flex:1 1 150px;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;
+ font-size:13.5px;background:#fff}
+.flujo .caja b{display:block;color:var(--acc);margin-bottom:3px}
+.flujo .caja.on{border-color:var(--acc);background:var(--acc-soft)}
+.flujo .flecha{align-self:center;color:var(--muted);font-size:18px}
+#lb{position:fixed;inset:0;background:rgba(10,16,24,.93);display:none;
+ place-items:center;z-index:99;cursor:zoom-out;padding:24px}
+#lb.on{display:grid} #lb img{max-width:100%;max-height:100%;border-radius:6px}
+@media print{#top,nav.idx,#reset,.copy{display:none}.paso::after{display:none}
+ body{font-size:11pt}.codebox,.urlbox{background:#f6f8fa;border:1px solid var(--line)}
+ .codebox code,.urlbox code{color:#16202e}}
+</style>
+</head>
+<body>
+<div id="top"><div id="bar"></div><div id="topin">
+  <span><b id="hechos">0</b> of 34 steps completed</span>
+  <button id="reset">Start over</button>
+</div></div>
+<div class="wrap">
+<header class="hero">
+  <p class="kicker">Databricks Bundles · Demo 02</p>
+  <h1>Deploy a bundle to multiple environments</h1>
+  <p class="sub">You will take a bundle that only works in development and deploy the <b>same job</b> to <b>development, stage and production</b>. The code does not change: <b>variables</b>, <b>include</b> and <b>targets</b> decide which catalog it uses, its name and its schedule. Everything you need is in the demo folder; you do not need to have done demo 01.</p>
+  <div class="meta"><span><b>9 blocks</b> · 8 + 1 optional</span><span>About 60 minutes (75 with the CLI)</span><span>Every snippet copies with one click</span></div>
+</header>
+<nav class="idx"><a href="#b1"><span>0</span>Set up the environment</a><a href="#b2"><span>1</span>The goal, and the starting point</a><a href="#b3"><span>2</span>Move the job to its own file</a><a href="#b4"><span>3</span>Replace fixed values with variables</a><a href="#b5"><span>4</span>Add the stage and production targets</a><a href="#b6"><span>5</span>Deploy and run in development</a><a href="#b7"><span>6</span>Promote to stage and production</a><a href="#b8"><span>7</span>Clean up</a><a href="#b9"><span>8</span>Optional: the same from a terminal</a></nav>
+<section class="bloque" id="b1"><h2><span class="num">0</span>Set up the environment<span class="min">8 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>Bundles in the workspace only work inside a <b>Git folder</b>, a Workspace folder connected to Git. That is the only thing you need from outside. A setup notebook then checks the folder and creates the rest: one catalog per environment and the health data.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p1"><span>In the left sidebar click <b>Workspace</b>, open <b>Home</b> and click <b>Create</b> (top right) → <b>Git folder</b>.</span></label><div class="cal warn"><b class="etq">Watch out</b>If you already have the course Git folder, do not clone it again. Open it, click the branch name at the top, click <b>Pull</b> and go to step 3.</div><div class="ph">📷 Screenshot to take: <code>demo02-01-git-folder-crear.png</code></div><div class="cal ok"><b class="etq">You should see</b>The <b>Create Git folder</b> dialog.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p2"><span>Paste the repository URL in <b>Git repository URL</b> and click <b>Create Git folder</b>.</span></label><div class="urlbox"><code>https://github.com/&lt;course-repository&gt;</code><button class="copy">Copy</button></div><div class="ph">📷 Screenshot to take: <code>demo02-02-git-folder-url.png</code></div><div class="cal ok"><b class="etq">You should see</b>A new folder in your Home, with a branch icon.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p3"><span>Open the folder <b>demo-02-multiple-environments</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-03-arbol.png</code></div><div class="cal ok"><b class="etq">You should see</b>Three notebooks (<code>00_setup</code>, <code>98_apply_solution</code> and <code>99_cleanup</code>), this guide, and two folders: <code>demo02_bundle</code>, where you work, and <code>solution</code>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p4"><span>Open <b>00_setup</b>. Check that the compute selector at the top right says <b>Serverless</b> and click <b>Run all</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-04-setup-run-all.png</code></div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p5"><span>Wait for the last cell (about 2 minutes) and read its output.</span></label><div class="cal warn"><b class="etq">Watch out</b>If you see <b>CHECK THIS BEFORE YOU GO ON</b>, do what each line says. The most common one is a SQL warehouse with another name. Write that name down for block 3.</div><div class="ph">📷 Screenshot to take: <code>demo02-05-setup-ready.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>READY: go back to the guide, block 1.</code></div></li><div class="cal help"><b class="etq">If something fails</b>If a cell fails, check that the notebook is on <b>Serverless</b> and click <b>Run all</b> again; it can be run twice. If you cannot create catalogs, you are probably in a company workspace. Use your own Databricks Free Edition account. If it still fails, ask for help and read on.</div></ol></section><section class="bloque" id="b2"><h2><span class="num">1</span>The goal, and the starting point<span class="min">6 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>Each environment has its own data. The job has to read and write in the right one, without changing a line of the notebooks.</div><div class="tabla"><table><thead><tr><th></th><th>development</th><th>stage</th><th>production</th></tr></thead><tbody><tr><td>Catalog</td><td>dabs_dev</td><td>dabs_stage</td><td>dabs_prod</td></tr><tr><td>Raw data</td><td>7,500 rows, masked</td><td>35,000 rows, masked</td><td>75,000 rows, with (fake) personal data</td></tr><tr><td>Schedule</td><td>—</td><td>—</td><td>Every Monday at 06:00</td></tr></tbody></table></div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p6"><span>In <b>00_setup</b>, look at the table under <b>The same data, three environments</b>.</span></label><div class="cal info2"><b class="etq">Why this</b>Developers work with little data and no personal data. This is why the job must never read from the wrong catalog.</div><div class="ph">📷 Screenshot to take: <code>demo02-06-tres-entornos.png</code></div><div class="cal ok"><b class="etq">You should see</b>7,500, 35,000 and 75,000 rows. <code>example_pii</code> says <code>masked</code> in dev and stage, and has a value like <code>ID-0000123456</code> in prod.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p7"><span>In the Workspace, open <b>demo02_bundle</b> → <b>databricks.yml</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-07-databricks-yml-inicial.png</code></div><div class="cal ok"><b class="etq">You should see</b>A complete bundle with one job, <code>demo02_health</code>, and one target, <code>development</code>. The catalog <code>dabs_dev</code> is written by hand <b>twice</b>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p8"><span>Open <b>src</b> → <b>create_bronze_table</b> and read the first code cell.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-08-notebook-parametros.png</code></div><div class="cal ok"><b class="etq">You should see</b>Three widgets. The notebook receives <code>catalog_name</code>, <code>raw_data_path</code> and <code>display_target</code>, and never mentions an environment.</div></li><div class="cal help"><b class="etq">If something fails</b>If the table does not show three rows, run <b>00_setup</b> again. This block is only for reading; you can go on.</div></ol></section><section class="bloque" id="b3"><h2><span class="num">2</span>Move the job to its own file<span class="min">8 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>A project grows, and one huge <code>databricks.yml</code> is hard to read. The usual layout is one file per job in <code>resources/</code>. The <code>include</code> mapping tells the bundle to read them.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p9"><span>In the Workspace tree, click the <b>⋮</b> menu of <b>demo02_bundle</b> → <b>Create</b> → <b>Folder</b>. Name it <b>resources</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-09-carpeta-resources.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>resources</code> next to <code>src</code>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p10"><span>Click the <b>⋮</b> menu of <b>resources</b> → <b>Create</b> → <b>File</b>. Name it <b>demo02_health.job.yml</b>.</span></label><div class="cal info2"><b class="etq">Why this</b>The <code>.job.yml</code> ending is a convention. It tells people, and the editor, that the file defines a job.</div><div class="ph">📷 Screenshot to take: <code>demo02-10-fichero-job.png</code></div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p11"><span>Paste the job into the new file.</span></label><div class="codebox"><div class="codebar"><span>YAML</span><button class="copy">Copy</button></div><pre><code>resources:
+  jobs:
+    demo02_health:
+      name: demo02_health
+      tasks:
+        - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ../src/create_bronze_table.ipynb
+        - task_key: create_silver_table
+          depends_on:
+            - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ../src/create_silver_table.ipynb
+      parameters:
+        - name: catalog_name
+          default: dabs_dev
+        - name: raw_data_path
+          default: /Volumes/dabs_dev/demo02/health
+        - name: display_target
+          default: development
+</code></pre></div><div class="cal warn"><b class="etq">Watch out</b>The paths now start with <b>../</b>, not <b>./</b>. They are relative to the file they are written in, and this one is a folder deeper.</div><div class="ph">📷 Screenshot to take: <code>demo02-11-job-yml.png</code></div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p12"><span>Go back to <b>databricks.yml</b>. Delete the whole <code>resources:</code> block and write <code>include:</code> in its place. The complete file is now:</span></label><div class="codebox"><div class="codebar"><span>YAML</span><button class="copy">Copy</button></div><pre><code>bundle:
+  name: demo02_bundle
+
+include:
+  - resources/*.yml
+
+targets:
+  development:
+    mode: development
+    default: true
+</code></pre></div><div class="cal warn"><b class="etq">Watch out</b>If the job stays in both files, the deploy fails because the same key is defined twice.</div><div class="ph">📷 Screenshot to take: <code>demo02-12-include.png</code></div><div class="cal ok"><b class="etq">You should see</b>A short file. The job is the same as before; only its place has changed.</div></li><div class="cal help"><b class="etq">If something fails</b>Check that the folder is called <code>resources</code> and is inside <code>demo02_bundle</code>. If you are stuck, run <b>98_apply_solution</b>. It writes the finished files, and you can read blocks 3 and 4 and go on from block 5.</div></ol></section><section class="bloque" id="b4"><h2><span class="num">3</span>Replace fixed values with variables<span class="min">12 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>You will use three things: a <b>custom variable</b> (<code>${var.catalog}</code>), a <b>substitution</b> the bundle already knows (<code>${bundle.target}</code>) and a <b>lookup</b>, which finds an ID from a name.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p13"><span>In <b>databricks.yml</b>, add this between <code>include:</code> and <code>targets:</code>, at the left margin.</span></label><div class="codebox"><div class="codebar"><span>YAML</span><button class="copy">Copy</button></div><pre><code>variables:
+  catalog:
+    description: Catalog the job reads from and writes to
+    default: dabs_dev
+  raw_data_path:
+    description: Folder with the raw CSV files
+    default: /Volumes/${var.catalog}/demo02/health
+  warehouse_id:
+    description: ID of the SQL warehouse, found by its name
+    lookup:
+      warehouse: Serverless Starter Warehouse
+</code></pre></div><div class="cal info2"><b class="etq">Why this</b><code>raw_data_path</code> is built with <code>catalog</code>. Change the catalog and the path follows it.</div><div class="cal warn"><b class="etq">Watch out</b>If the setup showed another warehouse name, write that one. The lookup needs exactly one warehouse with that name.</div><div class="ph">📷 Screenshot to take: <code>demo02-13-variables.png</code></div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p14"><span>Open <b>resources/demo02_health.job.yml</b> and replace everything with this version:</span></label><div class="codebox"><div class="codebar"><span>YAML</span><button class="copy">Copy</button></div><pre><code>resources:
+  jobs:
+    demo02_health:
+      name: demo02_health_${bundle.target}
+      tasks:
+        - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ../src/create_bronze_table.ipynb
+        - task_key: create_silver_table
+          depends_on:
+            - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ../src/create_silver_table.ipynb
+        - task_key: check_tables
+          depends_on:
+            - task_key: create_silver_table
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/check_tables.sql
+            parameters:
+              catalog_name: &quot;{{job.parameters.catalog_name}}&quot;
+      parameters:
+        - name: catalog_name
+          default: ${var.catalog}
+        - name: raw_data_path
+          default: ${var.raw_data_path}
+        - name: display_target
+          default: ${bundle.target}
+</code></pre></div><div class="ph">📷 Screenshot to take: <code>demo02-14-job-con-variables.png</code></div><div class="cal ok"><b class="etq">You should see</b>No environment is written by hand any more. The three parameters and the job name use <code>${...}</code>, and there is a third task, <code>check_tables</code>.</div></li><p>Two kinds of brackets, two moments: <code>${var.catalog}</code> is replaced <b>when you deploy</b>; <code>{{job.parameters.catalog_name}}</code> is replaced by the job <b>at each run</b>.</p><li class="paso"><label class="acc"><input type="checkbox" data-id="p15"><span>Open <b>src</b> → <b>check_tables.sql</b> and read it.</span></label><div class="cal info2"><b class="etq">Why this</b>In the Academy course the lookup finds a small cluster, used only in development. Free Edition has no classic clusters, so here it finds the SQL warehouse. The idea is the same.</div><div class="ph">📷 Screenshot to take: <code>demo02-15-check-sql.png</code></div><div class="cal ok"><b class="etq">You should see</b>A query that returns one row with the catalog, the number of rows and how many are masked. It runs on the SQL warehouse the lookup finds.</div></li><div class="cal help"><b class="etq">If something fails</b>Indentation is the usual culprit, two spaces per level and never tabs. If you are stuck, run <b>98_apply_solution</b> and go on from block 5.</div></ol></section><section class="bloque" id="b5"><h2><span class="num">4</span>Add the stage and production targets<span class="min">8 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>A target only says <b>what is different</b> from the rest. Stage changes the catalog. Production changes the catalog and also adds something to the job: a schedule.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p16"><span>Add the two new targets at the end of <b>databricks.yml</b>. The whole file should look like this:</span></label><div class="codebox"><div class="codebar"><span>YAML</span><button class="copy">Copy</button></div><pre><code>bundle:
+  name: demo02_bundle
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Catalog the job reads from and writes to
+    default: dabs_dev
+  raw_data_path:
+    description: Folder with the raw CSV files
+    default: /Volumes/${var.catalog}/demo02/health
+  warehouse_id:
+    description: ID of the SQL warehouse, found by its name
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
+targets:
+  development:
+    mode: development
+    default: true
+
+  stage:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: dabs_stage
+
+  production:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: dabs_prod
+    resources:
+      jobs:
+        demo02_health:
+          schedule:
+            quartz_cron_expression: 0 0 6 ? * MON
+            timezone_id: Europe/Madrid
+            pause_status: UNPAUSED
+</code></pre></div><div class="cal warn"><b class="etq">Watch out</b>If your warehouse has another name, keep yours in <code>lookup</code> when you paste.</div><div class="ph">📷 Screenshot to take: <code>demo02-16-targets.png</code></div><div class="cal ok"><b class="etq">You should see</b>Three targets. <code>development</code> has no <code>variables</code>, so it uses the default, <code>dabs_dev</code>.</div></li><ul><li><b>mode: production</b> removes the <code>[dev your_user]</code> prefix and asks for a <code>root_path</code>, so there is only one copy of the deployment.</li><li><b>root_path</b> is a folder of your own here because you work alone. In a team it belongs to a service principal, always the same one.</li><li><b>resources</b> inside a target is merged with the job in <code>resources/</code>. You write only the schedule; the tasks stay as they are.</li></ul><div class="cal help"><b class="etq">If something fails</b><code>stage</code> and <code>production</code> must line up with <code>development</code>. If you are stuck, run <b>98_apply_solution</b>.</div></ol></section><section class="bloque" id="b6"><h2><span class="num">5</span>Deploy and run in development<span class="min">8 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>Development always goes first. It is your own copy, with little data and nothing scheduled.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p17"><span>With <b>databricks.yml</b> open, click the <b>Deployments</b> icon (the rocket) in the left panel of the editor.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-17-panel-deployments.png</code></div><div class="cal ok"><b class="etq">You should see</b>The <b>Deployments</b> panel. The <b>Target</b> list now has <code>development</code>, <code>stage</code> and <code>production</code>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p18"><span>Choose <b>development</b> and click <b>Deploy</b>. Read the validation in the dialog and click <b>Deploy</b> again.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-18-deploy-dev.png</code></div><div class="cal ok"><b class="etq">You should see</b>The deployment completes and the job appears under <b>Bundle resources</b>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p19"><span>Click <b>▶</b> next to the job, open the run and wait for the three tasks (about 3 minutes).</span></label><div class="ph">📷 Screenshot to take: <code>demo02-19-run-dev.png</code></div><div class="cal ok"><b class="etq">You should see</b>The job is called <code>[dev your_user] demo02_health_development</code>, and the three tasks are green.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p20"><span>Click the task <b>check_tables</b> and read its result.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-20-check-dev.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>dabs_dev</code>, <b>7,500</b> rows and <b>7,500</b> masked.</div></li><div class="cal help"><b class="etq">If something fails</b><b>notebook not found</b>: check the <code>../src/…ipynb</code> paths. <b>warehouse does not exist</b>: check the name in <code>lookup</code>. <b>Schema not found</b>: run <b>00_setup</b> again. If it still fails, run <b>98_apply_solution</b> and deploy again.</div></ol></section><section class="bloque" id="b7"><h2><span class="num">6</span>Promote to stage and production<span class="min">12 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>Same files, same steps. You only change the target.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p21"><span>In the <b>Deployments</b> panel choose <b>stage</b>, click <b>Deploy</b>, confirm, and click <b>▶</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-21-deploy-stage.png</code></div><div class="cal ok"><b class="etq">You should see</b>A new job, <code>demo02_health_stage</code>, with no prefix. The one in development is still there.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p22"><span>When the run ends, open <b>check_tables</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-22-check-stage.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>dabs_stage</code>, <b>35,000</b> rows and <b>35,000</b> masked.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p23"><span>Now choose <b>production</b>, click <b>Deploy</b>, confirm, and click <b>▶</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-23-deploy-prod.png</code></div><div class="cal ok"><b class="etq">You should see</b>A third job, <code>demo02_health_production</code>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p24"><span>When the run ends, open <b>check_tables</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-24-check-prod.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>dabs_prod</code>, <b>75,000</b> rows and <b>0</b> masked: production is the only one with personal data.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p25"><span>Go to <b>Jobs & Pipelines</b> and open <b>demo02_health_production</b>. Look at <b>Schedules & Triggers</b> and <b>Job parameters</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-25-job-prod.png</code></div><div class="cal ok"><b class="etq">You should see</b>Every Monday at 06:00, <code>catalog_name = dabs_prod</code> and <code>display_target = production</code>. The other two jobs have no schedule.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p26"><span>In <b>Workspace</b> → <b>Home</b>, open <b>.bundle</b> → <b>demo02_bundle</b> → <b>production</b> → <b>files</b>.</span></label><div class="cal info2"><b class="etq">Why this</b>In development the job points straight at the files in your Git folder. That is quick to test, and it is why only production and stage have a copy.</div><div class="ph">📷 Screenshot to take: <code>demo02-26-carpeta-files.png</code></div><div class="cal ok"><b class="etq">You should see</b>A copy of your bundle. Production runs this copy, so editing your notebook does not change it until you deploy again.</div></li><div class="cal help"><b class="etq">If something fails</b>If only production fails, compare its block with the one in block 4. If you run out of time, skip stage; production works the same way.</div></ol></section><section class="bloque" id="b8"><h2><span class="num">7</span>Clean up<span class="min">5 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>Each target is a separate deployment, so you destroy each one. Do not skip production: its job is <b>scheduled</b> and would run every Monday.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p27"><span>In the <b>Deployments</b> panel choose <b>production</b>, open the <b>⋮</b> menu and click <b>Destroy</b>. Confirm. (Exact button to verify in the capture pass.)</span></label><div class="ph">📷 Screenshot to take: <code>demo02-27-destroy.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>demo02_health_production</code> is no longer in <b>Jobs & Pipelines</b>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p28"><span>Do the same with <b>stage</b> and with <b>development</b>.</span></label><div class="cal ok"><b class="etq">You should see</b>No <code>demo02_health</code> jobs left.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p29"><span>Open <b>99_cleanup</b> and click <b>Run all</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo02-28-cleanup.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>dropped dabs_dev.demo02</code>, and the same for stage and prod. If a job is left, the notebook stops and tells you which one.</div></li><div class="cal help"><b class="etq">If something fails</b>If you cannot find <b>Destroy</b>, delete the three <code>demo02_health</code> jobs from <b>Jobs & Pipelines</b> and then run <b>99_cleanup</b>.</div></ol></section><section class="bloque" id="b9"><h2><span class="num">8</span>Optional: the same from a terminal<span class="min">15 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>The CLI lets you see every value <b>before</b> you deploy, and change one for a single deploy. You need the data from block 0, so if you have already run <b>99_cleanup</b>, run <b>00_setup</b> again.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p30"><span>Install the Databricks CLI, version 0.218 or later (on Windows; for macOS and Linux see the <a href="https://docs.databricks.com/dev-tools/cli/install.html">CLI docs</a>). Then open a <b>new</b> terminal and log in.</span></label><div class="codebox"><div class="codebar"><span>PowerShell</span><button class="copy">Copy</button></div><pre><code>winget install Databricks.DatabricksCLI
+databricks auth login --host https://&lt;your-workspace-url&gt;
+</code></pre></div><div class="cal ok"><b class="etq">You should see</b>The browser asks you to sign in, and the terminal says the profile was saved. No token to copy.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p31"><span>Clone the repository and copy the finished files into the bundle.</span></label><div class="codebox"><div class="codebar"><span>PowerShell</span><button class="copy">Copy</button></div><pre><code>git clone https://github.com/&lt;course-repository&gt; bundles-course
+cd bundles-course/demo-02-multiple-environments
+mkdir demo02_bundle/resources
+cp solution/databricks.yml.txt demo02_bundle/databricks.yml
+cp solution/resources/demo02_health.job.yml.txt demo02_bundle/resources/demo02_health.job.yml
+cd demo02_bundle
+</code></pre></div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p32"><span>See the final values of each target, without deploying anything.</span></label><div class="codebox"><div class="codebar"><span>PowerShell</span><button class="copy">Copy</button></div><pre><code>databricks bundle validate -t development
+databricks bundle validate -t production --output json
+</code></pre></div><div class="cal ok"><b class="etq">You should see</b>In the JSON, under <code>variables</code>, <code>catalog</code> has the value <code>dabs_prod</code> and <code>warehouse_id</code> is an ID, not a name.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p33"><span>Deploy to development, but with the stage data, only this time.</span></label><div class="codebox"><div class="codebar"><span>PowerShell</span><button class="copy">Copy</button></div><pre><code>databricks bundle deploy -t development --var=&quot;catalog=dabs_stage&quot;
+databricks bundle run -t development demo02_health
+</code></pre></div><div class="cal info2"><b class="etq">Why this</b>Deploy again without <code>--var</code> and the job goes back to <code>dabs_dev</code>.</div><div class="cal ok"><b class="etq">You should see</b><code>check_tables</code> says <code>dabs_stage</code> and 35,000 rows. <code>--var</code> wins over the target and over the default.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p34"><span>Destroy it.</span></label><div class="codebox"><div class="codebar"><span>PowerShell</span><button class="copy">Copy</button></div><pre><code>databricks bundle destroy -t development</code></pre></div></li><div class="cal help"><b class="etq">If something fails</b>If <code>databricks</code> is not found, close the terminal and open a new one. This block is optional; skipping it is fine.</div></ol></section>
+<div class="fin"><b>End of the lab</b>One bundle, three environments. You moved the job to its own file, replaced the values written by hand with variables, and let each target set only what is different. That is the whole idea: <b>write the project once, configure it per environment</b>. In a real project nobody clicks <b>Deploy</b> in production: a CI/CD pipeline runs the same steps, as a service principal, after an approval.</div>
+</div>
+<div id="lb"><img alt=""></div>
+<script>
+const KEY='dabsdemo02';
+const est=JSON.parse(localStorage.getItem(KEY)||'{}');
+const cbs=[...document.querySelectorAll('[data-id]')];
+function pinta(){
+  let n=0;
+  cbs.forEach(cb=>{const on=!!est[cb.dataset.id];cb.checked=on;
+    cb.closest('.paso,h3.sec').classList.toggle('done',on);if(on)n++;});
+  document.getElementById('hechos').textContent=n;
+  document.getElementById('bar').style.width=(cbs.length?n/cbs.length*100:0)+'%';
+}
+cbs.forEach(cb=>cb.addEventListener('change',()=>{est[cb.dataset.id]=cb.checked;
+  try{localStorage.setItem(KEY,JSON.stringify(est));}catch(e){}pinta();}));
+document.getElementById('reset').addEventListener('click',()=>{
+  for(const k in est) delete est[k];
+  try{localStorage.removeItem(KEY);}catch(e){}
+  pinta();window.scrollTo({top:0,behavior:'smooth'});});
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
+  const txt=b.closest('.codebox,.urlbox').querySelector('code').textContent;
+  try{await navigator.clipboard.writeText(txt);}
+  catch(e){const t=document.createElement('textarea');t.value=txt;
+    document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
+  const o=b.textContent;b.textContent='Copied';b.classList.add('ko');
+  setTimeout(()=>{b.textContent=o;b.classList.remove('ko');},1400);}));
+const lb=document.getElementById('lb'),lbi=lb.querySelector('img');
+document.querySelectorAll('figure img').forEach(i=>i.addEventListener('click',()=>{
+  lbi.src=i.src;lb.classList.add('on');}));
+lb.addEventListener('click',()=>lb.classList.remove('on'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on');});
+pinta();
+</script>
+</body>
+</html>

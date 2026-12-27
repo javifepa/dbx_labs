@@ -1,0 +1,32 @@
+# Demo 02 · Deploy a bundle to multiple environments
+# Starting point: a bundle that works, but only in development.
+# The catalog is written by hand and the job lives in this file.
+
+bundle:
+  name: demo02_bundle
+
+resources:
+  jobs:
+    demo02_health:
+      name: demo02_health
+      tasks:
+        - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ./src/create_bronze_table.ipynb
+        - task_key: create_silver_table
+          depends_on:
+            - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ./src/create_silver_table.ipynb
+      parameters:
+        - name: catalog_name
+          default: dabs_dev
+        - name: raw_data_path
+          default: /Volumes/dabs_dev/demo02/health
+        - name: display_target
+          default: development
+
+targets:
+  development:
+    mode: development
+    default: true
