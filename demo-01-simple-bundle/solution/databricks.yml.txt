@@ -1,0 +1,26 @@
+bundle:
+  name: demo01_bundle
+
+resources:
+  jobs:
+    demo01_simple_dab:                 # the key: the bundle finds the job by it
+      name: demo01_simple_dab          # the name you see in Jobs & Pipelines
+      tasks:
+        - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ./src/create_bronze_table.ipynb
+        - task_key: create_silver_table
+          depends_on:
+            - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ./src/create_silver_table.ipynb
+      parameters:
+        - name: catalog_name
+          default: dabs_dev
+        - name: display_target
+          default: development
+
+targets:
+  development:
+    mode: development
+    default: true

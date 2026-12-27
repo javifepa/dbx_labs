@@ -1,0 +1,16 @@
+# Demo 01 · Deploy a simple bundle
+# The bundle configuration: one, and only one, per bundle.
+
+bundle:
+  name: demo01_bundle
+
+# Block 2 of the guide: paste the job YAML here. It starts with resources:
+
+
+targets:
+  development:
+    mode: development      # adds the [dev your_user] prefix and pauses schedules
+    default: true          # the target used when none is given
+    # With more than one workspace, each target points to its own:
+    # workspace:
+    #   host: https://<your-workspace>.cloud.databricks.com

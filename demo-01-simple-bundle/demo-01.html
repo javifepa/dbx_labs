@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Databricks Bundles · Demo 01 · Deploy a simple bundle</title>
+<style>
+:root{--ink:#16202e;--muted:#5b6472;--line:#e2e7ed;--bg:#fff;--soft:#f6f8fa;
+ --acc:#1f4e79;--acc-soft:#eaf1f8;--ok:#0f7b52;--ok-bg:#e9f6ef;--warn:#9a5b00;
+ --warn-bg:#fdf4e6;--help:#6b4ea8;--help-bg:#f2eefb;--radius:10px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+ font:16px/1.65 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+code{font-family:Consolas,"SF Mono",Menlo,monospace;font-size:.88em;
+ background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+a{color:var(--acc)}
+#top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);
+ backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+#bar{height:3px;background:var(--acc);width:0;transition:width .25s}
+#topin{max-width:880px;margin:0 auto;padding:10px 24px;display:flex;
+ justify-content:space-between;align-items:center;gap:16px;font-size:13px}
+#topin b{color:var(--acc)}
+#reset{border:1px solid var(--line);background:#fff;color:var(--muted);
+ border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
+#reset:hover{border-color:var(--acc);color:var(--acc)}
+.wrap{max-width:880px;margin:0 auto;padding:0 24px 80px}
+header.hero{padding:48px 0 8px;border-bottom:1px solid var(--line);margin-bottom:32px}
+.kicker{color:var(--acc);font-weight:600;font-size:13px;letter-spacing:.09em;
+ text-transform:uppercase;margin:0 0 6px}
+h1{font-size:34px;line-height:1.2;margin:0 0 12px;font-weight:650;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 22px;max-width:62ch}
+.meta{display:flex;gap:22px;flex-wrap:wrap;color:var(--muted);font-size:13.5px;
+ padding-bottom:26px}
+.meta b{color:var(--ink)}
+nav.idx{background:var(--soft);border:1px solid var(--line);border-radius:var(--radius);
+ padding:8px;margin-bottom:44px;display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px}
+nav.idx a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;
+ color:var(--ink);text-decoration:none;font-size:14.5px}
+nav.idx a:hover{background:#fff}
+nav.idx span{width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;
+ display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.bloque{margin-bottom:56px;scroll-margin-top:70px}
+.bloque h2{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:640;
+ margin:0 0 16px;padding-bottom:14px;border-bottom:2px solid var(--line)}
+.bloque h2 .num{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;
+ display:grid;place-items:center;font-size:15px;flex:none}
+.bloque h2 .min{margin-left:auto;font-size:12.5px;font-weight:500;color:var(--muted);
+ background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:3px 11px}
+p.intro{color:var(--muted);margin:0 0 20px}
+ol.pasos{list-style:none;counter-reset:p;margin:0;padding:0}
+.paso{counter-increment:p;position:relative;padding:0 0 26px 44px;margin-bottom:4px}
+.paso::before{content:counter(p);position:absolute;left:0;top:1px;width:27px;height:27px;
+ border-radius:50%;border:1.5px solid var(--line);color:var(--muted);background:#fff;
+ display:grid;place-items:center;font-size:13px;font-weight:600}
+.paso:not(:last-child)::after{content:"";position:absolute;left:13px;top:32px;bottom:0;
+ width:1.5px;background:var(--line)}
+.paso.done::before{background:var(--ok);border-color:var(--ok);color:#fff;content:"\2713"}
+.acc{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin-bottom:12px}
+.acc input{margin-top:5px;width:16px;height:16px;accent-color:var(--ok);flex:none;cursor:pointer}
+.paso.done .acc>span{color:var(--muted)}
+h3.sec{font-size:18px;font-weight:620;margin:34px 0 12px;scroll-margin-top:70px}
+h3.sec label{display:flex;gap:10px;align-items:baseline;cursor:pointer}
+h3.sec input{width:15px;height:15px;accent-color:var(--ok);cursor:pointer;flex:none}
+h3.sec.done>label>span{color:var(--muted);text-decoration:line-through;
+ text-decoration-color:var(--line)}
+h4{font-size:15.5px;font-weight:620;color:var(--acc);margin:22px 0 8px}
+h5{font-size:14.5px;font-weight:620;color:var(--ink);margin:18px 0 6px}
+p{margin:0 0 14px} ul,ol{margin:0 0 14px;padding-left:22px} li{margin-bottom:5px}
+figure{margin:12px 0 0}
+.ph{margin:12px 0 0;padding:14px 16px;border:2px dashed var(--line);border-radius:8px;color:var(--muted);font-size:13.5px}
+.ph code{font-weight:600}
+figure img{width:100%;border:1px solid var(--line);border-radius:8px;display:block;cursor:zoom-in}
+.cal{border-left:3px solid;border-radius:0 8px 8px 0;padding:11px 15px;margin:12px 0 0;
+ font-size:14.5px}
+.cal b.etq{display:block;font-size:12px;letter-spacing:.05em;text-transform:uppercase;
+ margin-bottom:3px}
+.ok{border-color:var(--ok);background:var(--ok-bg)} .ok b.etq{color:var(--ok)}
+.warn{border-color:var(--warn);background:var(--warn-bg)} .warn b.etq{color:var(--warn)}
+.info{border-color:var(--acc);background:var(--acc-soft);margin-bottom:22px} .info b.etq{color:var(--acc)}
+.info2{border-color:var(--acc);background:var(--acc-soft)} .info2 b.etq{color:var(--acc)}
+.help{border-color:var(--help);background:var(--help-bg);margin-top:22px} .help b.etq{color:var(--help)}
+.chk{border-color:var(--acc);background:var(--acc-soft);margin-top:22px} .chk b.etq{color:var(--acc)}
+.cierre{border-color:var(--ok);background:var(--ok-bg);margin-top:22px;padding:15px}
+.accion{border-color:var(--acc);background:var(--acc-soft);margin:14px 0}
+.tabla{overflow-x:auto;margin:0 0 18px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:620}
+tbody tr:nth-child(even){background:#fbfcfd}
+.urlbox{display:flex;gap:8px;align-items:center;background:#0f172a;border-radius:8px;
+ padding:9px 9px 9px 14px;margin:2px 0 0;overflow:hidden}
+.urlbox code{background:none;border:0;color:#cbd5e1;font-size:12.5px;
+ white-space:nowrap;overflow-x:auto;flex:1;padding:0}
+.codebox{background:#0f172a;border-radius:8px;overflow:hidden;margin:12px 0}
+.codebar{display:flex;justify-content:space-between;align-items:center;
+ padding:7px 9px 7px 14px;border-bottom:1px solid #1e293b}
+.codebar span{color:#7c8ba1;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase}
+.codebox pre{margin:0;padding:13px 16px;overflow-x:auto}
+.codebox code{background:none;border:0;padding:0;color:#e2e8f0;font-size:13px;line-height:1.6}
+.copy{border:0;background:#1e293b;color:#cbd5e1;border-radius:6px;padding:6px 13px;
+ font-size:12.5px;cursor:pointer;flex:none}
+.copy:hover{background:#334155;color:#fff}
+.copy.ko{background:var(--ok);color:#fff}
+.fin{border:1.5px dashed var(--line);border-radius:var(--radius);padding:26px;
+ text-align:center;color:var(--muted);font-size:14.5px}
+.fin b{display:block;color:var(--ink);font-size:16px;margin-bottom:5px}
+.json{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:14px 16px;margin:12px 0;
+ font:12.5px/1.6 Consolas,"SF Mono",Menlo,monospace;overflow-x:auto;white-space:pre}
+.json .k{color:#93c5fd} .json .s{color:#86efac} .json .n{color:#fcd34d} .json .c{color:#7c8ba1}
+.tag{display:inline-block;margin-left:10px;padding:0 8px;border-radius:10px;
+ font:600 11px/18px "Segoe UI",system-ui,sans-serif;vertical-align:1px}
+.tag.st{background:#1d4ed8;color:#fff} .tag.ar{background:#7e22ce;color:#fff}
+.tag.es{background:#475569;color:#fff} .tag.b64{background:#b45309;color:#fff}
+.tag.ok{background:var(--ok);color:#fff}
+.flujo{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0 18px}
+.flujo .caja{flex:1 1 150px;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;
+ font-size:13.5px;background:#fff}
+.flujo .caja b{display:block;color:var(--acc);margin-bottom:3px}
+.flujo .caja.on{border-color:var(--acc);background:var(--acc-soft)}
+.flujo .flecha{align-self:center;color:var(--muted);font-size:18px}
+#lb{position:fixed;inset:0;background:rgba(10,16,24,.93);display:none;
+ place-items:center;z-index:99;cursor:zoom-out;padding:24px}
+#lb.on{display:grid} #lb img{max-width:100%;max-height:100%;border-radius:6px}
+@media print{#top,nav.idx,#reset,.copy{display:none}.paso::after{display:none}
+ body{font-size:11pt}.codebox,.urlbox{background:#f6f8fa;border:1px solid var(--line)}
+ .codebox code,.urlbox code{color:#16202e}}
+</style>
+</head>
+<body>
+<div id="top"><div id="bar"></div><div id="topin">
+  <span><b id="hechos">0</b> of 34 steps completed</span>
+  <button id="reset">Start over</button>
+</div></div>
+<div class="wrap">
+<header class="hero">
+  <p class="kicker">Databricks Bundles · Demo 01</p>
+  <h1>Deploy a simple bundle</h1>
+  <p class="sub">You will take a job that already works, look at the YAML behind it, and turn it into a <b>bundle</b>: a <code>databricks.yml</code> in Git that deploys the same job, for you only, in development. All from the workspace, with no terminal and no token. The last block, optional, does the same with the Databricks CLI from your own computer.</p>
+  <div class="meta"><span><b>8 blocks</b> · 7 + 1 optional</span><span>About 45 minutes (60 with the CLI)</span><span>Every snippet copies with one click</span></div>
+</header>
+<nav class="idx"><a href="#b1"><span>0</span>Set up the environment</a><a href="#b2"><span>1</span>The job, and the YAML behind it</a><a href="#b3"><span>2</span>Build the databricks.yml</a><a href="#b4"><span>3</span>Deploy to development</a><a href="#b5"><span>4</span>Run the deployed job</a><a href="#b6"><span>5</span>Change the configuration and redeploy</a><a href="#b7"><span>6</span>Clean up</a><a href="#b8"><span>7</span>Optional: the same from a terminal</a></nav>
+<section class="bloque" id="b1"><h2><span class="num">0</span>Set up the environment<span class="min">8 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>Bundles in the workspace only work inside a <b>Git folder</b>, a Workspace folder connected to Git. That is the only thing you need from outside. A setup notebook then checks the folder and creates the rest: a catalog, the health data, and the job you will turn into a bundle.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p1"><span>In the left sidebar click <b>Workspace</b>, open <b>Home</b> and click <b>Create</b> (top right) → <b>Git folder</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-01-git-folder-crear.png</code></div><div class="cal ok"><b class="etq">You should see</b>The <b>Create Git folder</b> dialog.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p2"><span>Paste the repository URL in <b>Git repository URL</b>. The provider and the folder name fill in by themselves. Click <b>Create Git folder</b>.</span></label><div class="urlbox"><code>https://github.com/&lt;course-repository&gt;</code><button class="copy">Copy</button></div><div class="cal warn"><b class="etq">Watch out</b>If you already have the course Git folder, do not clone it again. Open it, click the branch name at the top, click <b>Pull</b> and go to step 3.</div><div class="ph">📷 Screenshot to take: <code>demo01-02-git-folder-url.png</code></div><div class="cal ok"><b class="etq">You should see</b>A new folder in your Home, with a branch icon.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p3"><span>Open the folder <b>demo-01-simple-bundle</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-03-arbol.png</code></div><div class="cal ok"><b class="etq">You should see</b>Three notebooks (<code>00_setup</code>, <code>98_apply_solution</code> and <code>99_cleanup</code>), this guide, and two folders, <code>demo01_bundle</code>, where you work, and <code>solution</code>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p4"><span>Open <b>00_setup</b>. Check that the compute selector at the top right says <b>Serverless</b> and click <b>Run all</b>.</span></label><div class="cal info2"><b class="etq">Why this</b>The notebook finds its own folder, so nobody types their email into a path.</div><div class="ph">📷 Screenshot to take: <code>demo01-04-setup-run-all.png</code></div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p5"><span>Wait for the last cell (about 2 minutes) and read the output.</span></label><div class="cal warn"><b class="etq">Watch out</b>If you see <b>CHECK THIS BEFORE YOU GO ON</b>, do what each line says.</div><div class="ph">📷 Screenshot to take: <code>demo01-05-setup-salida.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>Created job demo01_simple_dab_ui</code> with a link, and <code>READY: go back to the guide, block 1.</code></div></li><div class="cal help"><b class="etq">If something fails</b>If a cell fails, check the notebook is on <b>Serverless</b> and run it again; it can be run twice. If you cannot create the catalog, you are probably in a company workspace. Use your own Databricks Free Edition account. If only the job is missing, read block 1 and start in block 2, where the whole YAML is written out.</div></ol></section><section class="bloque" id="b2"><h2><span class="num">1</span>The job, and the YAML behind it<span class="min">7 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>A useful habit: build or tune a job in the UI, then copy its YAML. You do not have to remember every field: the UI writes them for you. The setup created <code>demo01_simple_dab_ui</code> as if you had built it by hand.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p6"><span>In the left sidebar click <b>Jobs & Pipelines</b> and open <b>demo01_simple_dab_ui</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-06-job-lista.png</code></div><div class="cal ok"><b class="etq">You should see</b>The job, with no runs yet.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p7"><span>Open the <b>Tasks</b> tab.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-07-job-tasks.png</code></div><div class="cal ok"><b class="etq">You should see</b>Two tasks in a row: <code>create_bronze_table</code> → <code>create_silver_table</code>. The first loads the CSV of the catalog it receives into a bronze table; the second cleans it into silver.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p8"><span>In the <b>Job details</b> panel on the right, scroll down to <b>Job parameters</b> and <b>Compute</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-08-job-parametros.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>catalog_name = dabs_dev</code>, <code>display_target = development</code> and <b>Serverless</b>. The notebooks read both parameters; <code>display_target</code> only prints where the job runs.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p9"><span>Click the <b>⋮</b> menu at the top right of the job → <b>Switch to code version</b> → <b>YAML</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-09-job-yaml.png</code></div><div class="cal ok"><b class="etq">You should see</b>The whole job as YAML. It starts with <code>resources:</code> → <code>jobs:</code> → a key made of the job name.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p10"><span>Click <b>Copy</b> (or select all the YAML and copy it). Then go back with <b>Switch to visual version</b> (same menu).</span></label><div class="cal info2"><b class="etq">Why this</b>To add something new later, such as an email notification, add it in the UI, open the YAML again and copy only the new lines.</div><div class="ph">📷 Screenshot to take: <code>demo01-10-job-yaml-copiar.png</code></div></li><div class="cal help"><b class="etq">If something fails</b>If you cannot find <b>Switch to code version</b>, copy the YAML from block 2, step 3, where the whole file is written out, and carry on.</div></ol></section><section class="bloque" id="b3"><h2><span class="num">2</span>Build the databricks.yml<span class="min">10 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>A bundle needs three top-level mappings: <code>bundle</code> (its name), <code>resources</code> (what it creates) and <code>targets</code> (where it goes). The starter file already has the first and the last. You add the job.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p11"><span>In the Workspace, open <b>demo-01-simple-bundle</b> → <b>demo01_bundle</b> → <b>databricks.yml</b>.</span></label><div class="cal info2"><b class="etq">Why this</b><code>mode: development</code> puts <code>[dev your_user]</code> in front of every resource name and pauses schedules, so each person deploys their own copy. <code>default: true</code> makes it the target when you do not choose one.</div><div class="ph">📷 Screenshot to take: <code>demo01-11-databricks-yml-inicial.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>bundle: name: demo01_bundle</code>, a comment where the job goes, and one target, <code>development</code>, with <code>mode: development</code> and <code>default: true</code>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p12"><span>Paste the YAML you copied on the empty line under the comment, at the left margin.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-12-yaml-pegado.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>resources:</code> at the same level as <code>bundle:</code> and <code>targets:</code>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p13"><span>Make three changes: rename the job key to <b>demo01_simple_dab</b>, rename the job to <b>demo01_simple_dab</b>, and change both notebook paths to <b>relative paths with the extension</b>. Lines the UI added and are not here (<code>queue</code>, <code>performance_target</code>…) can stay. Your file should look like this:</span></label><div class="codebox"><div class="codebar"><span>YAML</span><button class="copy">Copy</button></div><pre><code>bundle:
+  name: demo01_bundle
+
+resources:
+  jobs:
+    demo01_simple_dab:                 # the key: the bundle finds the job by it
+      name: demo01_simple_dab          # the name you see in Jobs &amp; Pipelines
+      tasks:
+        - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ./src/create_bronze_table.ipynb
+        - task_key: create_silver_table
+          depends_on:
+            - task_key: create_bronze_table
+          notebook_task:
+            notebook_path: ./src/create_silver_table.ipynb
+      parameters:
+        - name: catalog_name
+          default: dabs_dev
+        - name: display_target
+          default: development
+
+targets:
+  development:
+    mode: development
+    default: true
+</code></pre></div><div class="cal warn"><b class="etq">Watch out</b>The paths are relative to <code>databricks.yml</code> and end in <b>.ipynb</b>: new notebooks are saved as .ipynb since December 2024. Without the extension the bundle does not validate: the error is <code>notebook not found</code>, and it suggests the right name.</div><div class="ph">📷 Screenshot to take: <code>demo01-13-yaml-final.png</code></div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p14"><span>The editor saves by itself. Wait a couple of seconds and check there is no red underline in the file.</span></label><div class="cal ok"><b class="etq">You should see</b>The file, with no errors highlighted. Indentation is two spaces per level, never tabs.</div></li><div class="cal help"><b class="etq">If something fails</b>If something does not line up, run <b>98_apply_solution</b>. It writes the finished file for you, and you go on from block 3. Indentation is the usual culprit in YAML.</div></ol></section><section class="bloque" id="b4"><h2><span class="num">3</span>Deploy to development<span class="min">6 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b><b>Deploy</b> takes the whole bundle (here, one job) to a target. The workspace runs the same steps as <code>databricks bundle validate</code> and <code>databricks bundle deploy -t development</code>, with your own session: that is why you need no token.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p15"><span>With <code>databricks.yml</code> open, click the <b>Deployments</b> icon (the rocket) in the left panel of the editor.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-14-panel-deployments.png</code></div><div class="cal ok"><b class="etq">You should see</b>The <b>Deployments</b> panel, with <b>Target</b>, a <b>Deploy</b> button, <b>Bundle resources</b> and <b>Add</b>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p16"><span>Check that <b>Target</b> says <b>development</b> and click <b>Deploy</b>.</span></label><div class="cal info2"><b class="etq">Why this</b>Same as <code>databricks bundle deploy -t development</code>. The target is optional here because it is the default, but being explicit is a good habit.</div><div class="cal warn"><b class="etq">Watch out</b>If the deploy fails with a path error, check the two <code>notebook_path</code> lines (block 2, step 3) and deploy again.</div><div class="ph">📷 Screenshot to take: <code>demo01-15-deploy.png</code></div><div class="cal ok"><b class="etq">You should see</b>A confirmation and, under <b>Bundle resources</b>, the job <code>demo01_simple_dab</code>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p17"><span>Go to <b>Jobs & Pipelines</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-16-jobs-dos.png</code></div><div class="cal ok"><b class="etq">You should see</b>Two jobs: the original <code>demo01_simple_dab_ui</code> and <code>[dev your_user] demo01_simple_dab</code>, the one the bundle deployed. It has not run yet.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p18"><span>Open <b>[dev your_user] demo01_simple_dab</b>.</span></label><div class="cal info2"><b class="etq">Why this</b>To change this job you change <code>databricks.yml</code> and deploy again. Editing it in the UI, or disconnecting it from the bundle, breaks the link between Git and the workspace.</div><div class="ph">📷 Screenshot to take: <code>demo01-17-job-desplegado.png</code></div><div class="cal ok"><b class="etq">You should see</b>A banner saying the job is managed by a bundle and is <b>read only</b>. The tasks, the parameters and serverless compute are the ones in your YAML.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p19"><span>Open the task <b>create_bronze_table</b> and look at the notebook path.</span></label><div class="cal info2"><b class="etq">Why this</b>In development, a bundle deployed from the workspace is <b>source-linked</b>. The job points at your files, and <code>/Workspace/Users/your_user/.bundle/demo01_bundle/development</code> keeps only the deployment state. In production the bundle copies the files there instead.</div><div class="ph">📷 Screenshot to take: <code>demo01-18-source-linked.png</code></div><div class="cal ok"><b class="etq">You should see</b>The path of the notebook <b>in your Git folder</b>, not a copy.</div></li><div class="cal help"><b class="etq">If something fails</b>If the <b>Deployments</b> icon does not appear, check that <code>databricks.yml</code> is inside a Git folder (block 0) and reload the page. If the deploy still fails, skip to block 6 to clean up and ask for help.</div></ol></section><section class="bloque" id="b5"><h2><span class="num">4</span>Run the deployed job<span class="min">5 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b><b>Run</b> starts one resource of the bundle, by its key. That is why the CLI needs it: <code>databricks bundle run -t development demo01_simple_dab</code>. A bundle with three jobs deploys all three together, and runs each one on its own.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p20"><span>Back in <code>databricks.yml</code>, in the <b>Deployments</b> panel → <b>Bundle resources</b>, click <b>▶</b> next to <b>demo01_simple_dab</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-19-run.png</code></div><div class="cal ok"><b class="etq">You should see</b>A link to the new run.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p21"><span>Open the run and wait for both tasks to turn green (about 2 minutes).</span></label><div class="ph">📷 Screenshot to take: <code>demo01-20-run-ok.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>create_bronze_table</code> and <code>create_silver_table</code> succeeded.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p22"><span>Click <b>create_bronze_table</b> in the run and read the first output.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-21-run-salida.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>Running as the development pipeline</code> and <code>Catalog: dabs_dev</code>, then the row count, <b>7,500</b>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p23"><span>In <b>Catalog</b>, open <b>dabs_dev</b> → <b>demo01</b> → <b>Tables</b> (refresh if needed).</span></label><div class="ph">📷 Screenshot to take: <code>demo01-22-tablas.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>health_bronze</code> and <code>health_silver</code>, 7,500 rows each.</div></li><div class="cal help"><b class="etq">If something fails</b>If a task fails, open it and read the error. A <code>catalog not found</code> means the setup did not finish (block 0). Fix it, then click <b>Repair run</b>. If it still fails, read the rest of the block and carry on.</div></ol></section><section class="bloque" id="b6"><h2><span class="num">5</span>Change the configuration and redeploy<span class="min">5 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>The deployed job is a copy of the file. Change the file and the job stays as it was until you deploy again.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p24"><span>In <code>databricks.yml</code>, change the default of <code>display_target</code> to <b>development · new value</b>:</span></label><div class="codebox"><div class="codebar"><span>YAML</span><button class="copy">Copy</button></div><pre><code>        - name: display_target
+          default: &quot;development · new value&quot;
+</code></pre></div><div class="ph">📷 Screenshot to take: <code>demo01-23-cambio-yaml.png</code></div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p25"><span>Open the job <b>[dev your_user] demo01_simple_dab</b> and look at its parameters.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-24-sin-redeploy.png</code></div><div class="cal ok"><b class="etq">You should see</b>Still <code>development</code>. Saving the file changes nothing in the workspace.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p26"><span>In the <b>Deployments</b> panel click <b>Deploy</b> again. Reload the job page.</span></label><div class="cal info2"><b class="etq">Why this</b>Run it again if you like; the first task will print the new value.</div><div class="ph">📷 Screenshot to take: <code>demo01-25-redeploy.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>display_target = development · new value</code>. The job was updated, not duplicated: deploy is declarative and applies the difference.</div></li><div class="cal help"><b class="etq">If something fails</b>If the parameter does not change, check the deploy finished without errors and reload the job page. If it still shows the old value, carry on to block 6.</div></ol></section><section class="bloque" id="b7"><h2><span class="num">6</span>Clean up<span class="min">3 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>In development, clean up after yourself. Destroying a bundle deletes the resources it deployed (the job), not your files or your tables. The CLI equivalent is <code>databricks bundle destroy -t development</code>.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p27"><span>In the <b>Deployments</b> panel open the <b>⋮</b> menu and click <b>Destroy</b>. Confirm. (Exact button to verify in the capture pass.)</span></label><div class="ph">📷 Screenshot to take: <code>demo01-26-destroy.png</code></div><div class="cal ok"><b class="etq">You should see</b><b>Bundle resources</b> is empty and, in <b>Jobs & Pipelines</b>, <code>[dev your_user] demo01_simple_dab</code> is gone. Your <code>databricks.yml</code> and <code>src/</code> are still there.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p28"><span>Delete the original job too. In <b>Jobs & Pipelines</b> open <b>demo01_simple_dab_ui</b> → <b>⋮</b> → <b>Delete job</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-27-borrar-job-ui.png</code></div><div class="cal ok"><b class="etq">You should see</b>No demo 01 jobs left.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p29"><span>Open <b>99_cleanup</b> and click <b>Run all</b>.</span></label><div class="ph">📷 Screenshot to take: <code>demo01-28-cleanup.png</code></div><div class="cal ok"><b class="etq">You should see</b><code>dropped dabs_dev.demo01</code>. If a job is left, the notebook stops and tells you which one.</div></li><div class="cal help"><b class="etq">If something fails</b>If you cannot find <b>Destroy</b>, delete <code>[dev your_user] demo01_simple_dab</code> from <b>Jobs & Pipelines</b> like any other job, and then run <b>99_cleanup</b>.</div></ol></section><section class="bloque" id="b8"><h2><span class="num">7</span>Optional: the same from a terminal<span class="min">15 min</span></h2><div class="cal info"><b class="etq">What you are looking at</b>In the Academy lab the Databricks CLI runs <b>inside a notebook</b>, in <code>%sh</code> cells, authenticated with a personal access token saved to a file. The token is only there so that notebook can talk to the workspace. On your own computer you log in through the browser with OAuth instead, and in CI/CD a service principal does it. The commands are the same everywhere. You need the data from block 0, so if you have already run <b>99_cleanup</b>, run <b>00_setup</b> again.</div><ol class="pasos"><li class="paso"><label class="acc"><input type="checkbox" data-id="p30"><span>Install the Databricks CLI (version 0.218 or later; the old <code>pip install databricks-cli</code> is a different, deprecated tool). On Windows:</span></label><div class="codebox"><div class="codebar"><span>PowerShell</span><button class="copy">Copy</button></div><pre><code>winget install Databricks.DatabricksCLI</code></pre></div><div class="cal info2"><b class="etq">Why this</b>On macOS, <code>brew tap databricks/tap</code> and <code>brew install databricks</code>. On Linux, the install script in the <a href="https://docs.databricks.com/dev-tools/cli/install.html">Databricks CLI docs</a>.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p31"><span>Open a new terminal and check the version.</span></label><div class="codebox"><div class="codebar"><span>Shell</span><button class="copy">Copy</button></div><pre><code>databricks --version</code></pre></div><div class="cal ok"><b class="etq">You should see</b><code>Databricks CLI v1.x.x</code>. Any version from 0.218 works.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p32"><span>Log in to your workspace. Copy its URL from the browser address bar, up to <code>.com</code>.</span></label><div class="codebox"><div class="codebar"><span>Shell</span><button class="copy">Copy</button></div><pre><code>databricks auth login --host https://&lt;your-workspace-url&gt;</code></pre></div><div class="cal ok"><b class="etq">You should see</b>A browser tab asks you to sign in to Databricks, then <b>Profile DEFAULT was successfully saved</b>. No token to copy or store.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p33"><span>Clone the course repository and copy the finished file into the bundle.</span></label><div class="codebox"><div class="codebar"><span>PowerShell</span><button class="copy">Copy</button></div><pre><code>git clone https://github.com/&lt;course-repository&gt; bundles-course
+cd bundles-course/demo-01-simple-bundle
+cp solution/databricks.yml.txt demo01_bundle/databricks.yml
+cd demo01_bundle
+</code></pre></div><div class="cal warn"><b class="etq">Watch out</b>Every <code>bundle</code> command reads the <code>databricks.yml</code> of the folder you are in.</div></li><li class="paso"><label class="acc"><input type="checkbox" data-id="p34"><span>Validate, deploy, run and destroy.</span></label><div class="codebox"><div class="codebar"><span>Shell</span><button class="copy">Copy</button></div><pre><code>databricks bundle validate
+databricks bundle deploy -t development
+databricks bundle run -t development demo01_simple_dab
+databricks bundle destroy -t development
+</code></pre></div><div class="cal info2"><b class="etq">Why this</b>Deployed from your computer, the job runs the notebook copies the CLI uploads to <code>/Workspace/Users/your_user/.bundle/demo01_bundle/development/files</code>, not the ones in your Git folder.</div><div class="cal ok"><b class="etq">You should see</b><code>Validation OK!</code>, <code>Deployment complete!</code>, a run link with both tasks succeeded, and the job gone after <code>destroy</code> (it asks you to confirm).</div></li><div class="cal help"><b class="etq">If something fails</b>If <code>databricks</code> is not found, close the terminal and open a new one after installing. If the login fails, check the URL has no path after the domain. This block is optional; skipping it is fine.</div></ol></section>
+<div class="fin"><b>End of the lab</b>You validated, deployed, ran, changed and destroyed a job that lives as code in Git. The job in the workspace is now a <b>copy</b> of your <code>databricks.yml</code>: to change it, you change the file and deploy again. Demo 02 goes one step further: <b>variables</b> and three targets, dev, stage and prod, each one writing to its own catalog.</div>
+</div>
+<div id="lb"><img alt=""></div>
+<script>
+const KEY='dabsdemo01';
+const est=JSON.parse(localStorage.getItem(KEY)||'{}');
+const cbs=[...document.querySelectorAll('[data-id]')];
+function pinta(){
+  let n=0;
+  cbs.forEach(cb=>{const on=!!est[cb.dataset.id];cb.checked=on;
+    cb.closest('.paso,h3.sec').classList.toggle('done',on);if(on)n++;});
+  document.getElementById('hechos').textContent=n;
+  document.getElementById('bar').style.width=(cbs.length?n/cbs.length*100:0)+'%';
+}
+cbs.forEach(cb=>cb.addEventListener('change',()=>{est[cb.dataset.id]=cb.checked;
+  try{localStorage.setItem(KEY,JSON.stringify(est));}catch(e){}pinta();}));
+document.getElementById('reset').addEventListener('click',()=>{
+  for(const k in est) delete est[k];
+  try{localStorage.removeItem(KEY);}catch(e){}
+  pinta();window.scrollTo({top:0,behavior:'smooth'});});
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
+  const txt=b.closest('.codebox,.urlbox').querySelector('code').textContent;
+  try{await navigator.clipboard.writeText(txt);}
+  catch(e){const t=document.createElement('textarea');t.value=txt;
+    document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
+  const o=b.textContent;b.textContent='Copied';b.classList.add('ko');
+  setTimeout(()=>{b.textContent=o;b.classList.remove('ko');},1400);}));
+const lb=document.getElementById('lb'),lbi=lb.querySelector('img');
+document.querySelectorAll('figure img').forEach(i=>i.addEventListener('click',()=>{
+  lbi.src=i.src;lb.classList.add('on');}));
+lb.addEventListener('click',()=>lb.classList.remove('on'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on');});
+pinta();
+</script>
+</body>
+</html>

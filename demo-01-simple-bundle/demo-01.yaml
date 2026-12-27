@@ -1,0 +1,328 @@
+# Guion de la guía de la demo 01 del curso de Databricks Bundles (motor 05-motores/052-demos-html).
+#   python -B 05-motores/052-demos-html/scripts/generar.py 04-producto/041-cursos/en-desarrollo/databricks-bundles/demo-01-simple-bundle/demo-01.yaml
+# Réplica de "Demo: Deploying a Simple DAB" (Academy, lecciones 02 y 05) en Free Edition, desde la UI del workspace.
+# Autónoma: todo lo que usa está en esta carpeta o lo crea 00_setup.
+# Borrador: sin capturas. Los botones marcados "to verify" se fijan en la pasada de capturas.
+titulo: Deploy a simple bundle
+kicker: Databricks Bundles · Demo 01
+subtitulo: 'You will take a job that already works, look at the YAML behind it, and turn it into a
+  <b>bundle</b>: a <code>databricks.yml</code> in Git that deploys the same job, for you only, in
+  development. All from the workspace, with no terminal and no token. The last block, optional, does the
+  same with the Databricks CLI from your own computer.'
+capturas: pictures
+clave: dabsdemo01
+idioma: en
+borrador: true
+salida: demo-01.html
+meta:
+- <b>8 blocks</b> · 7 + 1 optional
+- About 45 minutes (60 with the CLI)
+- Every snippet copies with one click
+cierre: 'You validated, deployed, ran, changed and destroyed a job that lives as code in Git. The job in
+  the workspace is now a <b>copy</b> of your <code>databricks.yml</code>: to change it, you change the file
+  and deploy again. Demo 02 goes one step further: <b>variables</b> and three targets, dev, stage and prod,
+  each one writing to its own catalog.'
+contenido:
+# ================================================================ 0
+- bloque:
+    num: '0'
+    titulo: Set up the environment
+    minutos: 8
+    concepto: 'Bundles in the workspace only work inside a <b>Git folder</b>, a Workspace folder connected
+      to Git. That is the only thing you need from outside. A setup notebook then checks the folder and creates
+      the rest: a catalog, the health data, and the job you will turn into a bundle.'
+- paso:
+    texto: In the left sidebar click <b>Workspace</b>, open <b>Home</b> and click <b>Create</b> (top right)
+      → <b>Git folder</b>.
+    cap: demo01-01-git-folder-crear.png
+    ver: The <b>Create Git folder</b> dialog.
+- paso:
+    texto: Paste the repository URL in <b>Git repository URL</b>. The provider and the folder name fill
+      in by themselves. Click <b>Create Git folder</b>.
+    url: https://github.com/<course-repository>
+    cap: demo01-02-git-folder-url.png
+    ver: A new folder in your Home, with a branch icon.
+    aviso: If you already have the course Git folder, do not clone it again. Open it, click the branch
+      name at the top, click <b>Pull</b> and go to step 3.
+- paso:
+    texto: Open the folder <b>demo-01-simple-bundle</b>.
+    cap: demo01-03-arbol.png
+    ver: Three notebooks (<code>00_setup</code>, <code>98_apply_solution</code> and <code>99_cleanup</code>), this
+      guide, and two folders, <code>demo01_bundle</code>, where you work, and <code>solution</code>.
+- paso:
+    texto: Open <b>00_setup</b>. Check that the compute selector at the top right says <b>Serverless</b>
+      and click <b>Run all</b>.
+    cap: demo01-04-setup-run-all.png
+    info: The notebook finds its own folder, so nobody types their email into a path.
+- paso:
+    texto: Wait for the last cell (about 2 minutes) and read the output.
+    cap: demo01-05-setup-salida.png
+    ver: '<code>Created job demo01_simple_dab_ui</code> with a link, and <code>READY: go back to the guide,
+      block 1.</code>'
+    aviso: If you see <b>CHECK THIS BEFORE YOU GO ON</b>, do what each line says.
+- ayuda: If a cell fails, check the notebook is on <b>Serverless</b> and run it again; it can be run twice.
+    If you cannot create the catalog, you are probably in a company workspace. Use your own Databricks Free Edition
+    account. If only the job is missing, read block 1 and start in block 2, where the whole YAML is written out.
+# ================================================================ 1
+- bloque:
+    num: '1'
+    titulo: The job, and the YAML behind it
+    minutos: 7
+    concepto: 'A useful habit: build or tune a job in the UI, then copy its YAML. You do not have to remember
+      every field: the UI writes them for you. The setup created <code>demo01_simple_dab_ui</code> as if
+      you had built it by hand.'
+- paso:
+    texto: In the left sidebar click <b>Jobs & Pipelines</b> and open <b>demo01_simple_dab_ui</b>.
+    cap: demo01-06-job-lista.png
+    ver: The job, with no runs yet.
+- paso:
+    texto: Open the <b>Tasks</b> tab.
+    cap: demo01-07-job-tasks.png
+    ver: 'Two tasks in a row: <code>create_bronze_table</code> → <code>create_silver_table</code>. The
+      first loads the CSV of the catalog it receives into a bronze table; the second cleans it into silver.'
+- paso:
+    texto: In the <b>Job details</b> panel on the right, scroll down to <b>Job parameters</b> and <b>Compute</b>.
+    cap: demo01-08-job-parametros.png
+    ver: <code>catalog_name = dabs_dev</code>, <code>display_target = development</code> and <b>Serverless</b>.
+      The notebooks read both parameters; <code>display_target</code> only prints where the job runs.
+- paso:
+    texto: 'Click the <b>⋮</b> menu at the top right of the job → <b>Switch to code version</b> → <b>YAML</b>.'
+    cap: demo01-09-job-yaml.png
+    ver: The whole job as YAML. It starts with <code>resources:</code> → <code>jobs:</code> → a key made
+      of the job name.
+- paso:
+    texto: Click <b>Copy</b> (or select all the YAML and copy it). Then go back with <b>Switch to visual
+      version</b> (same menu).
+    cap: demo01-10-job-yaml-copiar.png
+    info: To add something new later, such as an email notification, add it in the UI, open the YAML
+      again and copy only the new lines.
+- ayuda: If you cannot find <b>Switch to code version</b>, copy the YAML from block 2, step 3, where the
+    whole file is written out, and carry on.
+# ================================================================ 2
+- bloque:
+    num: '2'
+    titulo: Build the databricks.yml
+    minutos: 10
+    concepto: 'A bundle needs three top-level mappings: <code>bundle</code> (its name), <code>resources</code>
+      (what it creates) and <code>targets</code> (where it goes). The starter file already has the first
+      and the last. You add the job.'
+- paso:
+    texto: In the Workspace, open <b>demo-01-simple-bundle</b> → <b>demo01_bundle</b> → <b>databricks.yml</b>.
+    cap: demo01-11-databricks-yml-inicial.png
+    ver: '<code>bundle: name: demo01_bundle</code>, a comment where the job goes, and one target, <code>development</code>,
+      with <code>mode: development</code> and <code>default: true</code>.'
+    info: '<code>mode: development</code> puts <code>[dev your_user]</code> in front of every resource name
+      and pauses schedules, so each person deploys their own copy. <code>default: true</code> makes it the
+      target when you do not choose one.'
+- paso:
+    texto: Paste the YAML you copied on the empty line under the comment, at the left margin.
+    cap: demo01-12-yaml-pegado.png
+    ver: '<code>resources:</code> at the same level as <code>bundle:</code> and <code>targets:</code>.'
+- paso:
+    texto: 'Make three changes: rename the job key to <b>demo01_simple_dab</b>, rename the job to <b>demo01_simple_dab</b>,
+      and change both notebook paths to <b>relative paths with the extension</b>. Lines the UI added and
+      are not here (<code>queue</code>, <code>performance_target</code>…) can stay. Your file should look
+      like this:'
+    codigo: {desde: solution/databricks.yml.txt}
+    lenguaje: YAML
+    celda: false
+    cap: demo01-13-yaml-final.png
+    aviso: 'The paths are relative to <code>databricks.yml</code> and end in <b>.ipynb</b>: new notebooks
+      are saved as .ipynb since December 2024. Without the extension the bundle does not validate: the
+      error is <code>notebook not found</code>, and it suggests the right name.'
+- paso:
+    texto: The editor saves by itself. Wait a couple of seconds and check there is no red underline in the
+      file.
+    ver: The file, with no errors highlighted. Indentation is two spaces per level, never tabs.
+- ayuda: If something does not line up, run <b>98_apply_solution</b>. It writes the finished file for you,
+    and you go on from block 3. Indentation is the usual culprit in YAML.
+# ================================================================ 3
+- bloque:
+    num: '3'
+    titulo: Deploy to development
+    minutos: 6
+    concepto: '<b>Deploy</b> takes the whole bundle (here, one job) to a target. The workspace runs the
+      same steps as <code>databricks bundle validate</code> and <code>databricks bundle deploy -t development</code>,
+      with your own session: that is why you need no token.'
+- paso:
+    texto: With <code>databricks.yml</code> open, click the <b>Deployments</b> icon (the rocket) in the
+      left panel of the editor.
+    cap: demo01-14-panel-deployments.png
+    ver: The <b>Deployments</b> panel, with <b>Target</b>, a <b>Deploy</b> button, <b>Bundle resources</b>
+      and <b>Add</b>.
+- paso:
+    texto: Check that <b>Target</b> says <b>development</b> and click <b>Deploy</b>.
+    cap: demo01-15-deploy.png
+    ver: A confirmation and, under <b>Bundle resources</b>, the job <code>demo01_simple_dab</code>.
+    info: 'Same as <code>databricks bundle deploy -t development</code>. The target is optional here because
+      it is the default, but being explicit is a good habit.'
+    aviso: If the deploy fails with a path error, check the two <code>notebook_path</code> lines (block 2,
+      step 3) and deploy again.
+- paso:
+    texto: Go to <b>Jobs & Pipelines</b>.
+    cap: demo01-16-jobs-dos.png
+    ver: 'Two jobs: the original <code>demo01_simple_dab_ui</code> and <code>[dev your_user] demo01_simple_dab</code>,
+      the one the bundle deployed. It has not run yet.'
+- paso:
+    texto: Open <b>[dev your_user] demo01_simple_dab</b>.
+    cap: demo01-17-job-desplegado.png
+    ver: A banner saying the job is managed by a bundle and is <b>read only</b>. The tasks, the parameters
+      and serverless compute are the ones in your YAML.
+    info: 'To change this job you change <code>databricks.yml</code> and deploy again. Editing it in the
+      UI, or disconnecting it from the bundle, breaks the link between Git and the workspace.'
+- paso:
+    texto: Open the task <b>create_bronze_table</b> and look at the notebook path.
+    cap: demo01-18-source-linked.png
+    ver: The path of the notebook <b>in your Git folder</b>, not a copy.
+    info: In development, a bundle deployed from the workspace is <b>source-linked</b>. The job points at
+      your files, and <code>/Workspace/Users/your_user/.bundle/demo01_bundle/development</code> keeps only
+      the deployment state. In production the bundle copies the files there instead.
+- ayuda: If the <b>Deployments</b> icon does not appear, check that <code>databricks.yml</code> is inside
+    a Git folder (block 0) and reload the page. If the deploy still fails, skip to block 6 to clean up and
+    ask for help.
+# ================================================================ 4
+- bloque:
+    num: '4'
+    titulo: Run the deployed job
+    minutos: 5
+    concepto: '<b>Run</b> starts one resource of the bundle, by its key. That is why the CLI needs it: <code>databricks
+      bundle run -t development demo01_simple_dab</code>. A bundle with three jobs deploys all three together,
+      and runs each one on its own.'
+- paso:
+    texto: Back in <code>databricks.yml</code>, in the <b>Deployments</b> panel → <b>Bundle resources</b>,
+      click <b>▶</b> next to <b>demo01_simple_dab</b>.
+    cap: demo01-19-run.png
+    ver: A link to the new run.
+- paso:
+    texto: Open the run and wait for both tasks to turn green (about 2 minutes).
+    cap: demo01-20-run-ok.png
+    ver: <code>create_bronze_table</code> and <code>create_silver_table</code> succeeded.
+- paso:
+    texto: Click <b>create_bronze_table</b> in the run and read the first output.
+    cap: demo01-21-run-salida.png
+    ver: '<code>Running as the development pipeline</code> and <code>Catalog: dabs_dev</code>, then
+      the row count, <b>7,500</b>.'
+- paso:
+    texto: In <b>Catalog</b>, open <b>dabs_dev</b> → <b>demo01</b> → <b>Tables</b> (refresh if needed).
+    cap: demo01-22-tablas.png
+    ver: <code>health_bronze</code> and <code>health_silver</code>, 7,500 rows each.
+- ayuda: If a task fails, open it and read the error. A <code>catalog not found</code> means the setup
+    did not finish (block 0). Fix it, then click <b>Repair run</b>. If it still fails, read the rest of the
+    block and carry on.
+# ================================================================ 5
+- bloque:
+    num: '5'
+    titulo: Change the configuration and redeploy
+    minutos: 5
+    concepto: 'The deployed job is a copy of the file. Change the file and the job stays as it was until
+      you deploy again.'
+- paso:
+    texto: 'In <code>databricks.yml</code>, change the default of <code>display_target</code> to <b>development
+      · new value</b>:'
+    codigo:
+    - |2
+              - name: display_target
+                default: "development · new value"
+    - YAML
+    celda: false
+    cap: demo01-23-cambio-yaml.png
+- paso:
+    texto: Open the job <b>[dev your_user] demo01_simple_dab</b> and look at its parameters.
+    cap: demo01-24-sin-redeploy.png
+    ver: Still <code>development</code>. Saving the file changes nothing in the workspace.
+- paso:
+    texto: In the <b>Deployments</b> panel click <b>Deploy</b> again. Reload the job page.
+    cap: demo01-25-redeploy.png
+    ver: '<code>display_target = development · new value</code>. The job was updated, not duplicated:
+      deploy is declarative and applies the difference.'
+    info: Run it again if you like; the first task will print the new value.
+- ayuda: If the parameter does not change, check the deploy finished without errors and reload the job
+    page. If it still shows the old value, carry on to block 6.
+# ================================================================ 6
+- bloque:
+    num: '6'
+    titulo: Clean up
+    minutos: 3
+    concepto: 'In development, clean up after yourself. Destroying a bundle deletes the resources it deployed
+      (the job), not your files or your tables. The CLI equivalent is <code>databricks bundle destroy -t
+      development</code>.'
+- paso:
+    texto: In the <b>Deployments</b> panel open the <b>⋮</b> menu and click <b>Destroy</b>. Confirm. (Exact
+      button to verify in the capture pass.)
+    cap: demo01-26-destroy.png
+    ver: <b>Bundle resources</b> is empty and, in <b>Jobs & Pipelines</b>, <code>[dev your_user] demo01_simple_dab</code>
+      is gone. Your <code>databricks.yml</code> and <code>src/</code> are still there.
+- paso:
+    texto: Delete the original job too. In <b>Jobs & Pipelines</b> open <b>demo01_simple_dab_ui</b> → <b>⋮</b>
+      → <b>Delete job</b>.
+    cap: demo01-27-borrar-job-ui.png
+    ver: No demo 01 jobs left.
+- paso:
+    texto: Open <b>99_cleanup</b> and click <b>Run all</b>.
+    cap: demo01-28-cleanup.png
+    ver: '<code>dropped dabs_dev.demo01</code>. If a job is left, the notebook stops and tells you which one.'
+- ayuda: If you cannot find <b>Destroy</b>, delete <code>[dev your_user] demo01_simple_dab</code> from
+    <b>Jobs & Pipelines</b> like any other job, and then run <b>99_cleanup</b>.
+# ================================================================ 7
+- bloque:
+    num: '7'
+    titulo: 'Optional: the same from a terminal'
+    minutos: 15
+    concepto: 'In the Academy lab the Databricks CLI runs <b>inside a notebook</b>, in <code>%sh</code> cells,
+      authenticated with a personal access token saved to a file. The token is only there so that notebook
+      can talk to the workspace. On your own computer you log in through the browser with OAuth instead, and
+      in CI/CD a service principal does it. The commands are the same everywhere. You need
+      the data from block 0, so if you have already run <b>99_cleanup</b>, run <b>00_setup</b> again.'
+- paso:
+    texto: 'Install the Databricks CLI (version 0.218 or later; the old <code>pip install databricks-cli</code>
+      is a different, deprecated tool). On Windows:'
+    codigo:
+    - winget install Databricks.DatabricksCLI
+    - PowerShell
+    celda: false
+    info: 'On macOS, <code>brew tap databricks/tap</code> and <code>brew install databricks</code>. On Linux,
+      the install script in the <a href="https://docs.databricks.com/dev-tools/cli/install.html">Databricks
+      CLI docs</a>.'
+- paso:
+    texto: Open a new terminal and check the version.
+    codigo:
+    - databricks --version
+    - Shell
+    celda: false
+    ver: <code>Databricks CLI v1.x.x</code>. Any version from 0.218 works.
+- paso:
+    texto: Log in to your workspace. Copy its URL from the browser address bar, up to <code>.com</code>.
+    codigo:
+    - databricks auth login --host https://<your-workspace-url>
+    - Shell
+    celda: false
+    ver: A browser tab asks you to sign in to Databricks, then <b>Profile DEFAULT was successfully saved</b>.
+      No token to copy or store.
+- paso:
+    texto: Clone the course repository and copy the finished file into the bundle.
+    codigo:
+    - |
+      git clone https://github.com/<course-repository> bundles-course
+      cd bundles-course/demo-01-simple-bundle
+      cp solution/databricks.yml.txt demo01_bundle/databricks.yml
+      cd demo01_bundle
+    - PowerShell
+    celda: false
+    aviso: Every <code>bundle</code> command reads the <code>databricks.yml</code> of the folder you are in.
+- paso:
+    texto: Validate, deploy, run and destroy.
+    codigo:
+    - |
+      databricks bundle validate
+      databricks bundle deploy -t development
+      databricks bundle run -t development demo01_simple_dab
+      databricks bundle destroy -t development
+    - Shell
+    celda: false
+    ver: '<code>Validation OK!</code>, <code>Deployment complete!</code>, a run link with both tasks
+      succeeded, and the job gone after <code>destroy</code> (it asks you to confirm).'
+    info: Deployed from your computer, the job runs the notebook copies the CLI uploads to <code>/Workspace/Users/your_user/.bundle/demo01_bundle/development/files</code>,
+      not the ones in your Git folder.
+- ayuda: If <code>databricks</code> is not found, close the terminal and open a new one after installing.
+    If the login fails, check the URL has no path after the domain. This block is optional; skipping it
+    is fine.
